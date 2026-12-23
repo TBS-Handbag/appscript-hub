@@ -1,3 +1,5 @@
+import type { ZaloReturn } from "./zaloLogin";
+
 export type UserStatus = "pending" | "active" | "disabled";
 export type Me = {
   id: string;
@@ -27,6 +29,7 @@ export type Cache = { notices: Notice[]; sources: Source[] };
 // github.io dùng chung cho mọi trang của tổ chức, nên key phải có tiền tố riêng.
 const TOKEN_KEY = "ql-app-inbox-token";
 const CACHE_KEY = "ql-app-inbox-cache";
+const ZALO_LINK_KEY = "ql-app-zalo-link";
 
 const read = (key: string) => {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -72,11 +75,37 @@ export const fetchMe = () => call<Me>("/me");
 export const updateProfile = (name: string, employeeCode: string) =>
   call("/me/profile", { method: "POST", body: JSON.stringify({ name, employeeCode }) });
 
-export const fetchBotName = () => call<{ botName: string | null }>("/me/session").then(r => r.botName);
+/** Server cũ chưa trả zaloAppId thì nút Zalo không hiện. */
+export const fetchLoginInfo = () => call<{ botName: string | null; zaloAppId?: string | null }>("/me/session");
 
-export async function login(linkToken: string) {
-  const session = await call<{ token: string }>("/me/session", { method: "POST", body: JSON.stringify({ token: linkToken }) });
-  setToken(session.token);
+/** Zalo đã đăng nhập nhưng chưa nối với nhân viên nào; gửi kèm mã của bot để nối. */
+export type ZaloLink = { link: string; name: string };
+// sessionStorage: sang Zalo lấy mã rồi quay lại, trang tải lại vẫn còn
+export function readZaloLink(): ZaloLink | null {
+  try { return JSON.parse(sessionStorage.getItem(ZALO_LINK_KEY) ?? "null") as ZaloLink | null; } catch { return null; }
+}
+export function clearZaloLink(): void {
+  try { sessionStorage.removeItem(ZALO_LINK_KEY); } catch { /* trình duyệt chặn thì cũng chưa lưu gì */ }
+}
+
+const openSession = (body: object) =>
+  call<{ token: string } | ZaloLink>("/me/session", { method: "POST", body: JSON.stringify(body) });
+
+export async function login(code: string, link?: string) {
+  const session = await openSession({ token: code, link });
+  if ("token" in session) setToken(session.token);
+}
+
+/** true: đã đăng nhập; false: cần mã của bot, xem readZaloLink. */
+export async function loginWithZalo({ code, verifier }: ZaloReturn): Promise<boolean> {
+  const session = await openSession({ zaloCode: code, zaloVerifier: verifier });
+  if ("token" in session) {
+    clearZaloLink();
+    setToken(session.token);
+    return true;
+  }
+  sessionStorage.setItem(ZALO_LINK_KEY, JSON.stringify(session));
+  return false;
 }
 export async function logout() {
   await call("/me/session", { method: "DELETE" });

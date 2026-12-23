@@ -10,11 +10,13 @@ import { useInbox } from "./hooks/useInbox";
 import { useNow } from "./hooks/useNow";
 import { useScrollTop } from "./hooks/useScrollTop";
 import { useWide } from "./hooks/useWide";
+import { useZaloLogin } from "./hooks/useZaloLogin";
 import { SHEET_EDIT_URL } from "./lib/catalog";
 import { DONE_TAB, tabTitles, type Tab } from "./lib/constants";
 import { todayLabel } from "./lib/format";
 import type { Notice } from "./lib/inboxStore";
 import { loginToken } from "./lib/loginToken";
+import { isZaloReturn } from "./lib/zaloLogin";
 import { AppsPage } from "./pages/AppsPage";
 import { InboxPage } from "./pages/InboxPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -32,7 +34,7 @@ function Hub() {
   // State giao diện giữ ở đây để đổi tab rồi quay lại không mất bộ lọc.
   const [linkToken, setLinkToken] = useState(() => loginToken(window.location.search));
   // Link trong tin bot gửi (INBOX_URL trên server) có ?tab=inbox để mở thẳng hộp thư.
-  const [tab, setTab] = useState<Tab>(() => linkToken || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
+  const [tab, setTab] = useState<Tab>(() => linkToken || isZaloReturn(window.location.search) || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [filter, setFilter] = useState<string | null>(null);
   // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
   const app = filter === DONE_TAB || sources.some(s => s.id === filter) ? filter : null;
@@ -90,6 +92,7 @@ function Hub() {
     setLinkToken(null);
     sessionChanged();
   };
+  const zalo = useZaloLogin(loggedIn);
 
   const inbox = tab === "inbox";
   const gutter = tab === "apps" ? "max-lg:apps-gutter lg:px-8" : "max-lg:inbox-gutter lg:px-8";
@@ -139,7 +142,7 @@ function Hub() {
         {tab === "apps" ? (
           <AppsPage {...apps} />
         ) : needsLogin ? (
-          <LoginPage linkToken={linkToken} signedIn={!signedOut} onDone={loggedIn} />
+          <LoginPage linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />
         ) : me && me.status !== "active" && tab !== "settings" ? ( // Cài đặt vẫn mở để còn đăng xuất được
           <PendingPage me={me} refresh={refresh} />
         ) : inbox && loading && !notices.length ? (
