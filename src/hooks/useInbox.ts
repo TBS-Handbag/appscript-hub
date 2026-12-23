@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { POLL_MS } from "../lib/constants";
 import {
   fetchInbox,
@@ -7,7 +7,6 @@ import {
   loadCache,
   saveCache,
   setMuted,
-  setNoticeState,
   setToken,
   type Me,
   type Notice,
@@ -30,14 +29,11 @@ function reconcile(prev: Notice[], next: Notice[]): Notice[] {
   return changed ? merged : prev;
 }
 
-// Dữ liệu server: me, notices, sources + poll, cache offline và ghi trạng thái tuần tự theo từng notice.
+// Dữ liệu server: me, notices, sources + poll và cache offline.
 export function useInbox() {
   const [initial] = useState(loadCache);
   const [me, setMe] = useState<Me | null>(null);
   const [notices, setNotices] = useState<Notice[]>(initial.notices);
-  const currentNotices = useRef(initial.notices);
-  const noticeWrites = useRef(new Map<number, Promise<boolean>>());
-  const noticeRevision = useRef(0);
   const [sources, setSources] = useState<Source[]>(initial.sources);
   const [offline, setOffline] = useState(false);
   const [signedOut, setSignedOut] = useState(() => !getToken());
@@ -48,18 +44,13 @@ export function useInbox() {
     return (id: string): Source => byId.get(id) ?? { id, name: id, muted: false };
   }, [sources]);
 
-  const replaceNotices = useCallback((next: Notice[]) => {
-    currentNotices.current = next;
-    setNotices(next);
-  }, []);
-
   const clear = useCallback(() => {
     setMe(null);
-    replaceNotices([]);
+    setNotices([]);
     setSources([]);
     setOffline(false);
     setLoading(true);
-  }, [replaceNotices]);
+  }, []);
 
   const refresh = useCallback(async () => {
     const token = getToken();
@@ -69,14 +60,9 @@ export function useInbox() {
       if (stale()) return;
       setMe(m);
       if (m.status === "active") {
-        const revision = noticeRevision.current;
         const d = await fetchInbox();
         if (stale()) return;
-        // A poll can finish after a newer status change has already been saved.
-        if (revision === noticeRevision.current) {
-          const merged = reconcile(currentNotices.current, d.notices);
-          if (merged !== currentNotices.current) replaceNotices(merged);
-        }
+        setNotices(prev => reconcile(prev, d.notices));
         // Giữ nguyên tham chiếu khi dữ liệu không đổi để React bỏ qua render và cache không ghi lại.
         setSources(prev => (JSON.stringify(prev) === JSON.stringify(d.sources) ? prev : d.sources));
       }
@@ -92,7 +78,7 @@ export function useInbox() {
       setOffline(true);
     }
     setLoading(false);
-  }, [replaceNotices, clear]);
+  }, [clear]);
 
   /** Gọi sau khi token đổi (đăng nhập hoặc đăng xuất xong). */
   const sessionChanged = useCallback(() => {
@@ -122,32 +108,10 @@ export function useInbox() {
     };
   }, [refresh, signedOut]);
 
-  // Trả về false nếu lưu thất bại.
-  const setDone = useCallback((id: number, done: boolean) => {
-    const save = async () => {
-      try {
-        await setNoticeState(id, { done });
-      } catch {
-        return false;
-      }
-      noticeRevision.current += 1;
-      replaceNotices(currentNotices.current.map(notice => notice.id === id ? { ...notice, done } : notice));
-      return true;
-    };
-
-    const pending = noticeWrites.current.get(id);
-    const result = pending ? pending.then(save) : save();
-    noticeWrites.current.set(id, result);
-    void result.then(() => {
-      if (noticeWrites.current.get(id) === result) noticeWrites.current.delete(id);
-    });
-    return result;
-  }, [replaceNotices]);
-
   const toggleMuted = (id: string, muted: boolean) => {
     setSources(ss => ss.map(s => (s.id === id ? { ...s, muted } : s)));
     setMuted(id, muted).then(refresh, () => setOffline(true));
   };
 
-  return { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, setDone, toggleMuted };
+  return { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, toggleMuted };
 }

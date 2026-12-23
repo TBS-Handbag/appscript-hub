@@ -3,7 +3,7 @@ import { ArrowUp } from "lucide-react";
 import { AppNav } from "./components/AppNav";
 import { InboxSkeleton } from "./components/InboxSkeleton";
 import { NoticeDetail } from "./components/NoticeDetail";
-import { SnackbarProvider, useSnackbar } from "./components/Snackbar";
+import { SnackbarProvider } from "./components/Snackbar";
 import { useApps } from "./hooks/useApps";
 import { useInbox } from "./hooks/useInbox";
 import { useNow } from "./hooks/useNow";
@@ -21,8 +21,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SourcesPage } from "./pages/SourcesPage";
 
 function Hub() {
-  const { openSnackbar } = useSnackbar();
-  const { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, setDone, toggleMuted } = useInbox();
+  const { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, toggleMuted } = useInbox();
   const apps = useApps();
   const now = useNow();
   const { showTop, toTop } = useScrollTop();
@@ -41,25 +40,6 @@ function Hub() {
     detailTrigger.current = button;
     setSelected(notice.id);
   }, []);
-
-  const toggleDone = useCallback(async (n: Notice) => {
-    const done = !n.done;
-    const save = async (value: boolean, saved: () => void) => {
-      if (await setDone(n.id, value)) return saved();
-      openSnackbar({ text: "Không lưu được trạng thái.", action: { text: "Thử lại", onClick: () => void save(value, saved) } });
-    };
-    const inList = document.activeElement?.closest("li");
-    await save(done, () => {
-      openSnackbar({
-        text: done ? "Đã đánh dấu đã xử lý" : "Đã đánh dấu chưa xử lý",
-        duration: 6000,
-        action: { text: "Hoàn tác", onClick: () => void save(!done, () => {}) },
-      });
-      // Mục vừa đánh dấu rời danh sách, đừng để mất luôn focus của người dùng bàn phím.
-      const focused = document.activeElement;
-      if (inList && (focused === document.body || inList.contains(focused))) activeFilterButton.current?.focus({ preventScroll: true });
-    });
-  }, [setDone, openSnackbar]);
 
   const openSource = (id: string) => {
     setApp(id);
@@ -154,7 +134,6 @@ function Hub() {
             setDayLimit={setDayLimit}
             activeFilterRef={activeFilterButton}
             onOpen={openDetail}
-            onToggleDone={toggleDone}
           />
         ) : tab === "sources" ? (
           <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />

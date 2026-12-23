@@ -88,9 +88,6 @@ export async function fetchInbox(): Promise<{ notices: Notice[]; sources: Source
   return { sources, notices: notices.map(toNotice) };
 }
 
-export const setNoticeState = (id: number, s: { done: boolean }) =>
-  call(`/notices/${id}/state`, { method: "PATCH", body: JSON.stringify(s) });
-
 export const setMuted = (id: string, muted: boolean) =>
   call(`/sources/${id}/mute`, { method: "PUT", body: JSON.stringify({ muted }) });
 
