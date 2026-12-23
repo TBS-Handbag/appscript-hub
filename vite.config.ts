@@ -4,7 +4,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: "/appscript-hub/", // tên repo trên GitHub Pages
+  // Tên repo trên GitHub Pages; cùng code này chạy ở cả repo test appscript-hub-test
+  base: `/${process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "appscript-hub"}/`,
   plugins: [react(), tailwindcss()],
   server: {
     port: 5174,
