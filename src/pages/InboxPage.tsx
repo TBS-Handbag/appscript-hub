@@ -13,7 +13,7 @@ const DONE_TAB = "#done";
 export function InboxPage({
   notices, sources, srcOf, now, offline,
   app: selectedApp, setApp, dayLimit, setDayLimit,
-  activeFilterRef, onOpen,
+  activeFilterRef, onOpen, onToggleDone,
 }: {
   notices: Notice[];
   sources: Source[];
@@ -26,6 +26,7 @@ export function InboxPage({
   setDayLimit: (update: (l: number) => number) => void;
   activeFilterRef: RefObject<HTMLButtonElement | null>;
   onOpen: (notice: Notice, button: HTMLButtonElement) => void;
+  onToggleDone: (notice: Notice) => Promise<void>;
 }) {
   // Nguồn đang chọn có thể bị gỡ sau một lần poll; khi đó quay về "Tất cả".
   const showDone = selectedApp === DONE_TAB;
@@ -61,7 +62,7 @@ export function InboxPage({
       {offline && (
         <Note>Không kết nối được máy chủ, đang hiển thị dữ liệu đã lưu.</Note>
       )}
-      {!showDone && (notices.length > 0 || !offline) && <InboxSummary openCount={openCount} />}
+      {(notices.length > 0 || !offline) && <InboxSummary openCount={openCount} />}
 
       <div className="relative -mx-4 flex flex-none overflow-x-auto border-b border-border px-4" role="group" aria-label="Lọc thông báo">
         {[{ id: null, name: "Tất cả" }, { id: DONE_TAB, name: "Đã xử lý" }, ...sources].map(s => {
@@ -90,6 +91,9 @@ export function InboxPage({
 
       {visibleDays.length ? (
         <>
+          <p className="text-center text-xs text-muted-foreground">
+            Vuốt tin sang trái để đánh dấu {showDone ? "chưa xử lý" : "đã xử lý"}
+          </p>
           {visibleDays.map(([day, items]) => (
             <section key={day} aria-label={day}>
               <div className="flex justify-between items-baseline gap-2 mb-3">
@@ -99,7 +103,7 @@ export function InboxPage({
               <ul className="gap-3 grid">
                 {items.map(n => (
                   <li key={n.id} className="min-w-0">
-                    <NoticeItem notice={n} source={srcOf(n.app)} time={ago(n.receivedAt, now) || n.time} onOpen={onOpen} />
+                    <NoticeItem notice={n} source={srcOf(n.app)} time={ago(n.receivedAt, now) || n.time} onOpen={onOpen} onToggleDone={onToggleDone} />
                   </li>
                 ))}
               </ul>

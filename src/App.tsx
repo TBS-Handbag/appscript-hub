@@ -42,22 +42,24 @@ function Hub() {
     setSelected(notice.id);
   }, []);
 
-  const toggleDone = async () => {
-    const n = notices.find(x => x.id === selected);
-    if (!n) return false;
+  const toggleDone = useCallback(async (n: Notice) => {
     const done = !n.done;
-    if (!(await setDone(n.id, done))) return false;
-    const undo = async () => {
-      if (await setDone(n.id, !done)) return;
-      openSnackbar({ text: "Không hoàn tác được.", action: { text: "Thử lại", onClick: undo } });
+    const save = async (value: boolean, saved: () => void) => {
+      if (await setDone(n.id, value)) return saved();
+      openSnackbar({ text: "Không lưu được trạng thái.", action: { text: "Thử lại", onClick: () => void save(value, saved) } });
     };
-    openSnackbar({
-      text: done ? "Đã đánh dấu đã xử lý" : "Đã đánh dấu chưa xử lý",
-      duration: 6000,
-      action: { text: "Hoàn tác", onClick: undo },
+    const inList = document.activeElement?.closest("li");
+    await save(done, () => {
+      openSnackbar({
+        text: done ? "Đã đánh dấu đã xử lý" : "Đã đánh dấu chưa xử lý",
+        duration: 6000,
+        action: { text: "Hoàn tác", onClick: () => void save(!done, () => {}) },
+      });
+      // Mục vừa đánh dấu rời danh sách, đừng để mất luôn focus của người dùng bàn phím.
+      const focused = document.activeElement;
+      if (inList && (focused === document.body || inList.contains(focused))) activeFilterButton.current?.focus({ preventScroll: true });
     });
-    return true;
-  };
+  }, [setDone, openSnackbar]);
 
   const openSource = (id: string) => {
     setApp(id);
@@ -152,6 +154,7 @@ function Hub() {
             setDayLimit={setDayLimit}
             activeFilterRef={activeFilterButton}
             onOpen={openDetail}
+            onToggleDone={toggleDone}
           />
         ) : tab === "sources" ? (
           <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />
@@ -178,7 +181,6 @@ function Hub() {
           source={srcOf(sel.app)}
           now={now}
           onClose={closeDetail}
-          onToggleDone={toggleDone}
           navigation={<AppNav tab={tab} inDetail onSelect={key => selectTab(key, true)} />}
         />
       )}
