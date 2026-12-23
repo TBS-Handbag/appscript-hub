@@ -28,7 +28,8 @@ function Hub() {
 
   // State giao diện giữ ở đây để đổi tab rồi quay lại không mất bộ lọc.
   const [linkToken, setLinkToken] = useState(() => loginToken(window.location.search));
-  const [tab, setTab] = useState<Tab>("inbox");
+  // Link trong tin bot gửi (INBOX_URL trên server) có ?tab=inbox để mở thẳng hộp thư.
+  const [tab, setTab] = useState<Tab>(() => linkToken || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [app, setApp] = useState<string | null>(null);
   const [dayLimit, setDayLimit] = useState(2);
   const [selected, setSelected] = useState<number | null>(null);
