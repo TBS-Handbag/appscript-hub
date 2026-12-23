@@ -1,0 +1,116 @@
+export type UserStatus = "pending" | "active" | "disabled";
+export type Me = {
+  id: string;
+  name: string;
+  employeeCode: string;
+  status: UserStatus;
+  botLinked: boolean;
+  botName: string | null;
+};
+export type Source = { id: string; name: string; muted: boolean };
+export type Notice = {
+  id: number;
+  app: string; // id của nguồn
+  done?: boolean;
+  url?: string;
+  day: string;
+  time: string;
+  receivedAt?: number; // cache cũ chưa có
+  title: string;
+  body: string;
+};
+
+type ApiNotice = Omit<Notice, "day" | "time"> & { receivedAt: number };
+
+export type Cache = { notices: Notice[]; sources: Source[] };
+
+// github.io dùng chung cho mọi trang của tổ chức, nên key phải có tiền tố riêng.
+const TOKEN_KEY = "ql-app-inbox-token";
+const CACHE_KEY = "ql-app-inbox-cache";
+
+const read = (key: string) => {
+  try { return localStorage.getItem(key); } catch { return null; }
+};
+// Luôn đọc từ localStorage: tab khác có thể vừa đăng nhập hoặc đăng xuất.
+// Trình duyệt chặn localStorage thì giữ tạm trong biến, đăng nhập tới khi đóng trang.
+let unsaved: string | null = null;
+export const getToken = () => unsaved ?? read(TOKEN_KEY);
+/** Đổi tài khoản thì bỏ luôn cache: người vào sau trên cùng máy không được thấy tin của người trước. */
+export function setToken(next: string | null): void {
+  unsaved = null;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    if (next) localStorage.setItem(TOKEN_KEY, next);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    unsaved = next;
+  }
+}
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) headers.set("authorization", `Bearer ${token}`);
+  if (init.body !== undefined) headers.set("content-type", "application/json");
+  const res = await fetch(import.meta.env.VITE_API_URL + path, { ...init, headers });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json() as Promise<T>;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+function toNotice({ receivedAt, ...n }: ApiNotice): Notice {
+  const d = new Date(receivedAt);
+  const ago = Math.round((dayStart(new Date()) - dayStart(d)) / 86_400_000);
+  const day = ago <= 0 ? "Hôm nay" : ago === 1 ? "Hôm qua" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return { ...n, receivedAt, day, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+export const fetchMe = () => call<Me>("/me");
+
+export const updateProfile = (name: string, employeeCode: string) =>
+  call("/me/profile", { method: "POST", body: JSON.stringify({ name, employeeCode }) });
+
+export const fetchBotName = () => call<{ botName: string | null }>("/me/session").then(r => r.botName);
+
+export async function login(linkToken: string) {
+  const session = await call<{ token: string }>("/me/session", { method: "POST", body: JSON.stringify({ token: linkToken }) });
+  setToken(session.token);
+}
+export async function logout() {
+  await call("/me/session", { method: "DELETE" });
+  setToken(null);
+}
+
+export async function fetchInbox(): Promise<{ notices: Notice[]; sources: Source[] }> {
+  const [sources, notices] = await Promise.all([call<Source[]>("/sources"), call<ApiNotice[]>("/notices")]);
+  return { sources, notices: notices.map(toNotice) };
+}
+
+export const setNoticeState = (id: number, s: { done: boolean }) =>
+  call(`/notices/${id}/state`, { method: "PATCH", body: JSON.stringify(s) });
+
+export const setMuted = (id: string, muted: boolean) =>
+  call(`/sources/${id}/mute`, { method: "PUT", body: JSON.stringify({ muted }) });
+
+// Cache offline để mở app có ngay dữ liệu cũ trong lúc chờ mạng.
+export function loadCache(): Cache {
+  try {
+    const parsed = JSON.parse(read(CACHE_KEY) ?? "{}") as Partial<Cache>;
+    return {
+      notices: Array.isArray(parsed.notices) ? parsed.notices : [],
+      sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+    };
+  } catch {
+    return { notices: [], sources: [] };
+  }
+}
+
+export function saveCache(data: Cache): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // hết chỗ hoặc trình duyệt chặn: chỉ mất cache
+  }
+}

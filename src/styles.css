@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-main-content: var(--main-content);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* Cùng bảng màu với server/src/app/globals.css bên notification-inbox-mini */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --main-content: #eef1f6;
+  --foreground: #001a33;
+  --card: #ffffff;
+  --primary: #0068ff;
+  --primary-foreground: #ffffff;
+  --secondary: #e4e8ec;
+  --muted: #f4f5f7;
+  --muted-foreground: #667685;
+  --accent: #cce1ff;
+  --accent-foreground: #0043a6;
+  --destructive: #ef4e49;
+  --success: #007a49;
+  --border: #e4e8ec;
+  --input: #c9d1d8;
+  --ring: #0068ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #121415;
+    --main-content: #0e1118;
+    --foreground: #e4e8ec;
+    --card: #19191a;
+    --secondary: #363b3e;
+    --muted: #25282a;
+    --muted-foreground: #96a3ad;
+    --accent: #132339;
+    --accent-foreground: #66a4ff;
+    --success: #2fc98c;
+    --border: #363b3e;
+    --input: #666f76;
+    --ring: #3386ff;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-main-content font-sans text-foreground antialiased; }
+}
+
+/* Lề hai bên: màn lớn thì hộp thư là cột rộng cỡ điện thoại, danh sách app rộng hơn; thanh trên/dưới vẫn phủ hết ngang */
+@utility inbox-gutter {
+  padding-inline: max(calc(var(--spacing) * 4), calc(50% - 21rem));
+}
+@utility apps-gutter {
+  padding-inline: max(calc(var(--spacing) * 4), calc(50% - 35rem));
+}
