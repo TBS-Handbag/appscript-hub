@@ -7,7 +7,7 @@ const TABS = { apps: "1747864834", groups: "758659214" };
 const SHOW_COLUMN = "hien thi voi nha may";
 export const SHEET_EDIT_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${TABS.apps}`;
 
-export type HubApp = { name: string; desc: string; group: string; order: number; url: string };
+export type HubApp = { code: string; name: string; desc: string; group: string; order: number; url: string };
 export type AppGroup = { name: string; apps: HubApp[] };
 type Row = Record<string, string>;
 
@@ -50,6 +50,7 @@ export function buildApps(catalog: Row[], groups: Row[]): HubApp[] {
     // ai sửa sheet cũng nhét link được, nên chỉ nhận http(s) để chặn javascript: link
     .filter(a => norm(a[SHOW_COLUMN]) === "true" && a["ten ung dung"] && /^https?:\/\//i.test(a["link ung dung (url)"] ?? ""))
     .map(a => ({
+      code: a["ma app"] || "",
       name: a["ten ung dung"],
       desc: a["mo ta ngan"] || "",
       group: a["ten phan he"] || "Khác",

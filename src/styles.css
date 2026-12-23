@@ -20,7 +20,7 @@
   --color-ring: var(--ring);
 }
 
-/* Cùng bảng màu với server/src/app/globals.css bên notification-inbox-mini */
+/* Cùng bảng màu với server/src/app/globals.css bên notification-inbox-mini, trừ --muted-foreground bản sáng: đậm hơn để chữ nhỏ đủ tương phản */
 :root {
   color-scheme: light dark;
   --background: #ffffff;
@@ -31,7 +31,7 @@
   --primary-foreground: #ffffff;
   --secondary: #e4e8ec;
   --muted: #f4f5f7;
-  --muted-foreground: #667685;
+  --muted-foreground: #566573;
   --accent: #cce1ff;
   --accent-foreground: #0043a6;
   --destructive: #ef4e49;
@@ -64,7 +64,7 @@
   body { @apply bg-main-content font-sans text-foreground antialiased; }
 }
 
-/* Lề hai bên: màn lớn thì hộp thư là cột rộng cỡ điện thoại, danh sách app rộng hơn; thanh trên/dưới vẫn phủ hết ngang */
+/* Lề hai bên dưới lg: hộp thư là cột rộng cỡ điện thoại, danh sách app rộng hơn */
 @utility inbox-gutter {
   padding-inline: max(calc(var(--spacing) * 4), calc(50% - 21rem));
 }

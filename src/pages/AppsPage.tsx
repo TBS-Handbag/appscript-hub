@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GripVertical } from "lucide-react";
 import type Sortable from "sortablejs";
+import { AppIcon } from "../components/AppIcon";
 import { useSnackbar } from "../components/Snackbar";
 import { Button } from "../components/ui";
 import type { useApps } from "../hooks/useApps";
@@ -9,11 +10,14 @@ import { monogram, SHEET_EDIT_URL, sortApps, type AppGroup } from "../lib/catalo
 // Màu theo thứ tự nhóm. Không dùng navy đậm vì chìm vào nền ở dark mode
 const GROUP_COLORS = ["#2F5D8A", "#1F6F6B", "#9B3D2E", "#5C6B2E", "#5B3A6B", "#7A5A12"];
 
+// Mã app trong sheet → id nguồn thông báo, để cùng một app thì cùng một icon ở mọi trang
+const SOURCE_OF_APP: Record<string, string> = { app_andon_7eb876: "andon", app_gembapro_1a88aa: "gemba", app_sx_maymoc: "mmtb" };
+
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const section = "grid gap-3 border-b border-border py-5 last:border-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6 md:py-7";
-const tiles = "grid content-start gap-2 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-3";
+const section = "grid gap-3 border-b border-border py-5 last:border-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6 md:py-7 lg:grid-cols-1 lg:gap-3 lg:border-0 lg:pt-0 lg:pb-8";
+const tiles = "grid content-start gap-2 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-3 lg:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]";
 const tile = "flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-2.5 md:p-3.5";
-const smallButton = `cursor-pointer rounded-md border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${focusRing}`;
+const smallButton = `min-h-11 cursor-pointer md:min-h-0 rounded-md border px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${focusRing}`;
 
 export function AppsPage({ groups, error, order, reload, setGroupOrder }: ReturnType<typeof useApps>) {
   if (error || groups?.length === 0) {
@@ -99,9 +103,9 @@ function Group({ group, color, saved, onOrder }: {
 
   return (
     <section className={section} aria-label={group.name}>
-      <div className="flex items-center gap-2.5 self-start md:sticky md:top-20 md:flex-col md:items-start">
+      <div className="flex items-center gap-2.5 self-start md:sticky md:top-20 md:max-lg:flex-col md:max-lg:items-start lg:static lg:self-auto">
         <span className="h-1.5 w-7 flex-none rounded-xs" style={{ background: color }} />
-        <h2 className="min-w-0 flex-1 text-lg leading-tight font-bold">{group.name}</h2>
+        <h2 className="min-w-0 flex-1 text-lg leading-tight font-bold lg:flex-none lg:text-base">{group.name}</h2>
         {apps.length > 1 && (
           <span className="flex flex-none gap-1">
             <button
@@ -132,13 +136,13 @@ function Group({ group, color, saved, onOrder }: {
             onClick={event => { if (sorting) event.preventDefault(); }}
             onKeyDown={event => onKeyDown(event, i)}
           >
-            <span
-              className="grid size-11 flex-none place-items-center rounded-md text-xl font-bold text-white shadow-[inset_0_-4px_0_rgb(0_0_0/.22)] transition-[translate,box-shadow] duration-80 group-active:translate-y-0.5 group-active:shadow-[inset_0_-1px_0_rgb(0_0_0/.22)] md:size-14 md:text-2xl"
+            {SOURCE_OF_APP[a.code] ? <AppIcon id={SOURCE_OF_APP[a.code]} className="size-11 md:size-14 lg:size-12" /> : <span
+              className="grid size-11 flex-none place-items-center rounded-xl text-xl font-bold text-white shadow-[inset_0_-4px_0_rgb(0_0_0/.22)] transition-[translate,box-shadow] duration-80 group-active:translate-y-0.5 group-active:shadow-[inset_0_-1px_0_rgb(0_0_0/.22)] md:size-14 md:text-2xl lg:size-12 lg:text-xl"
               style={{ background: color }}
               aria-hidden="true"
             >
               {monogram(a.name)}
-            </span>
+            </span>}
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 leading-snug font-semibold wrap-break-word">{a.name}</span>
               {a.desc && <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground max-md:hidden">{a.desc}</span>}
@@ -166,7 +170,7 @@ function AppsSkeleton() {
           <div className={tiles}>
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className={tile}>
-                <div className="size-11 rounded-md bg-border md:size-14" />
+                <div className="size-11 rounded-md bg-border md:size-14 lg:size-12" />
                 <div className="h-3.5 w-1/2 rounded bg-border" />
               </div>
             ))}

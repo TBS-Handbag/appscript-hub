@@ -44,7 +44,7 @@ export function PendingPage({ me, refresh }: { me: Me; refresh: () => Promise<vo
   };
 
   return (
-    <div className="mb-4 rounded-2xl border border-border bg-card p-4">
+    <div className="mb-4 max-w-2xl rounded-2xl border border-border bg-card p-4">
       <h2 className="text-xl font-medium">
         {me.status === "disabled" ? "Tài khoản đã bị khoá" : sent ? "Đã gửi, đang chờ duyệt" : "Tài khoản chờ duyệt"}
       </h2>

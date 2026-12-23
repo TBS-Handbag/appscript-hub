@@ -1,49 +1,39 @@
-import { useLayoutEffect, useMemo, type RefObject } from "react";
+import { useMemo, type RefObject } from "react";
+import { MailOpen } from "lucide-react";
+import { FilterStrip } from "../components/InboxFilters";
 import { InboxSummary } from "../components/InboxSummary";
 import { Note } from "../components/Note";
+import { NoticeArticle, SourceLink } from "../components/NoticeDetail";
 import { NoticeItem } from "../components/NoticeItem";
+import { DONE_TAB } from "../lib/constants";
 import { ago } from "../lib/format";
 import type { Notice, Source } from "../lib/inboxStore";
 
-const pill = "min-h-9 flex-none cursor-pointer rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground whitespace-nowrap transition-colors duration-120 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+const pill = "min-h-11 flex-none cursor-pointer rounded-full border border-border bg-card px-4 text-xs font-semibold text-muted-foreground whitespace-nowrap transition-colors duration-120 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
-// Tab "Đã xử lý" dùng chung state với tab nguồn; mã nguồn không được chứa "#".
-const DONE_TAB = "#done";
-
+// Dưới lg là một cột cuộn theo trang. Từ lg là hai cột cao hết màn hình, mỗi cột cuộn riêng.
 export function InboxPage({
-  notices, sources, srcOf, now, offline,
-  app: selectedApp, setApp, dayLimit, setDayLimit,
-  activeFilterRef, onOpen,
+  notices, sources, srcOf, now, offline, subtitle,
+  app, setApp, dayLimit, setDayLimit,
+  activeFilterRef, wide, selected, onOpen,
 }: {
   notices: Notice[];
   sources: Source[];
   srcOf: (id: string) => Source;
   now: number;
   offline: boolean;
+  subtitle: string;
   app: string | null;
   setApp: (id: string | null) => void;
   dayLimit: number;
   setDayLimit: (update: (l: number) => number) => void;
   activeFilterRef: RefObject<HTMLButtonElement | null>;
+  wide: boolean;
+  selected: Notice | null;
   onOpen: (notice: Notice, button: HTMLButtonElement) => void;
 }) {
-  // Nguồn đang chọn có thể bị gỡ sau một lần poll; khi đó quay về "Tất cả".
-  const showDone = selectedApp === DONE_TAB;
-  const app = showDone || sources.some(s => s.id === selectedApp) ? selectedApp : null;
-  // Mở từ trang Nguồn thì tab tương ứng có thể nằm ngoài màn hình.
-  useLayoutEffect(() => {
-    const active = activeFilterRef.current;
-    const strip = active?.parentElement;
-    // Chỉ cuộn ngang dãy tab; scrollIntoView còn kéo cả trang, làm dãy tab chui xuống dưới header.
-    if (app && strip) strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2 });
-  }, [app, activeFilterRef]);
-
-  const { openCount, openBySource } = useMemo(() => {
-    const open = notices.filter(n => !n.done);
-    const openBySource = new Map<string, number>();
-    for (const n of open) openBySource.set(n.app, (openBySource.get(n.app) ?? 0) + 1);
-    return { openCount: open.length, openBySource };
-  }, [notices]);
+  const showDone = app === DONE_TAB;
+  const openCount = useMemo(() => notices.filter(n => !n.done).length, [notices]);
   const { days, visibleDays } = useMemo(() => {
     const days = new Map<string, Notice[]>();
     for (const n of notices) {
@@ -57,66 +47,65 @@ export function InboxPage({
   const hidden = days.size - visibleDays.length;
 
   return (
-    <>
-      {offline && (
-        <Note>Không kết nối được máy chủ, đang hiển thị dữ liệu đã lưu.</Note>
-      )}
-      {(notices.length > 0 || !offline) && <InboxSummary openCount={openCount} />}
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:h-full lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[25rem_minmax(0,1fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:gap-0 lg:border-r lg:border-border lg:bg-card">
+        {wide && (
+          <header className="grid h-15 flex-none content-center border-b border-border px-4">
+            <h1 className="truncate text-lg leading-6 font-bold tracking-tight">{showDone ? "Đã xử lý" : app ? srcOf(app).name : "Chưa xử lý"}</h1>
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          </header>
+        )}
+        {offline && (
+          <Note className="lg:m-3">Không kết nối được máy chủ, đang hiển thị dữ liệu đã lưu.</Note>
+        )}
+        {(notices.length > 0 || !offline) && <InboxSummary openCount={openCount} />}
+        {!wide && <FilterStrip notices={notices} sources={sources} app={app} onSelect={setApp} activeRef={activeFilterRef} />}
 
-      <div className="relative -mx-4 flex flex-none overflow-x-auto border-b border-border px-4" role="group" aria-label="Lọc thông báo">
-        {[{ id: null, name: "Tất cả" }, { id: DONE_TAB, name: "Đã xử lý" }, ...sources].map(s => {
-          const active = app === s.id;
-          const count = s.id === null ? 0 : openBySource.get(s.id) ?? 0;
-          return (
-            <button
-              key={s.id ?? ""}
-              type="button"
-              className={`flex min-h-11 flex-none cursor-pointer items-center gap-1.5 border-b-3 px-3 text-sm whitespace-nowrap transition-colors duration-120 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:-outline-offset-2 motion-reduce:transition-none ${active ? "border-primary font-bold text-primary" : "border-transparent font-medium text-muted-foreground"}`}
-              ref={active ? activeFilterRef : undefined}
-              aria-pressed={active}
-              onClick={() => setApp(s.id)}
-            >
-              {s.name}
-              {count > 0 && (
-                <span className={`min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-accent text-primary"}`}>
-                  {count}
-                  <span className="sr-only"> chưa xử lý</span>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {visibleDays.length ? (
-        <>
+        {/* key: đổi bộ lọc thì danh sách về đầu */}
+        <div key={app ?? ""} className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:gap-0 lg:overflow-y-auto lg:[scrollbar-width:thin]">
+          {!visibleDays.length && (
+            <div className="grid gap-2 rounded-2xl border border-border bg-card p-6 text-center lg:border-0 lg:py-16" role="status">
+              <p className="text-base font-medium">{showDone ? "Chưa có thông báo đã xử lý" : "Không có thông báo chưa xử lý"}</p>
+              <p className="text-sm text-muted-foreground">Các thông báo phù hợp sẽ xuất hiện ở đây.</p>
+            </div>
+          )}
           {visibleDays.map(([day, items]) => (
             <section key={day} aria-label={day}>
-              <div className="flex justify-between items-baseline gap-2 mb-3">
-                <h2 className="font-bold text-base">{day}</h2>
-                <span className="tabular-nums text-sm text-muted-foreground">{items.length} thông báo</span>
+              <div className="mb-3 flex items-baseline justify-between gap-2 lg:sticky lg:top-0 lg:mb-0 lg:border-b lg:border-border lg:bg-muted lg:px-4 lg:py-1.5">
+                <h2 className="text-base font-bold lg:text-xs">{day}</h2>
+                <span className="text-sm text-muted-foreground tabular-nums lg:text-xs">{items.length} thông báo</span>
               </div>
-              <ul className="gap-3 grid">
+              <ul className="grid gap-3 lg:gap-0">
                 {items.map(n => (
-                  <li key={n.id} className="min-w-0">
-                    <NoticeItem notice={n} source={srcOf(n.app)} time={ago(n.receivedAt, now) || n.time} onOpen={onOpen} />
+                  <li key={n.id} className="grid min-w-0">
+                    <NoticeItem notice={n} source={srcOf(n.app)} time={ago(n.receivedAt, now) || n.time} current={wide && n.id === selected?.id} onOpen={onOpen} />
                   </li>
                 ))}
               </ul>
             </section>
           ))}
           {hidden > 0 && (
-            <button type="button" className={`${pill} mx-auto block`} onClick={() => setDayLimit(l => l + 3)}>
+            <button type="button" className={`${pill} mx-auto block lg:my-4`} onClick={() => setDayLimit(l => l + 3)}>
               Xem thêm {Math.min(3, hidden)} ngày (còn {hidden} ngày)
             </button>
           )}
-        </>
-      ) : (
-        <div className="gap-2 grid bg-card p-6 border border-border rounded-2xl text-center" role="status">
-          <p className="font-medium text-base">{showDone ? "Chưa có thông báo đã xử lý" : "Không có thông báo chưa xử lý"}</p>
-          <p className="text-sm text-muted-foreground">Các thông báo phù hợp sẽ xuất hiện ở đây.</p>
         </div>
+      </div>
+      {wide && (
+        <section aria-label="Chi tiết thông báo" aria-live="polite" className="min-h-0 bg-card">
+          {selected ? (
+            // key: tin mới luôn hiện từ đầu, không giữ vị trí cuộn của tin trước
+            <div key={selected.id} className="h-full overflow-y-auto [scrollbar-width:thin]">
+              <NoticeArticle notice={selected} source={srcOf(selected.app)} action={selected.url && <SourceLink url={selected.url} />} />
+            </div>
+          ) : (
+            <div className="grid h-full place-content-center justify-items-center gap-3 p-6 text-sm text-muted-foreground">
+              <MailOpen className="size-10" strokeWidth={1.2} aria-hidden="true" />
+              <p>Chọn một thông báo để xem chi tiết.</p>
+            </div>
+          )}
+        </section>
       )}
-    </>
+    </div>
   );
 }

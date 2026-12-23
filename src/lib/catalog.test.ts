@@ -16,7 +16,7 @@ test("buildApps: chỉ lấy app được bật và link http(s)", () => {
     [row("X", "https://x"), row("Y", "https://y", ""), row("Z", "javascript:alert(1)"), row("W", "#")],
     [{ "ma phan he": "sx", "thu tu": "1" }],
   );
-  assert.deepEqual(apps, [{ name: "X", desc: "", group: "SX", order: 1, url: "https://x" }]);
+  assert.deepEqual(apps, [{ code: "", name: "X", desc: "", group: "SX", order: 1, url: "https://x" }]);
 });
 
 test("groupApps: nhóm theo thứ tự ở tab Phan_He", () => {
@@ -25,7 +25,7 @@ test("groupApps: nhóm theo thứ tự ở tab Phan_He", () => {
 });
 
 test("sortApps: theo thứ tự đã lưu, app mới xếp cuối", () => {
-  const apps = ["A", "B", "C"].map(name => ({ name, url: name.toLowerCase(), desc: "", group: "", order: 1 }));
+  const apps = ["A", "B", "C"].map(name => ({ code: "", name, url: name.toLowerCase(), desc: "", group: "", order: 1 }));
   assert.equal(sortApps(apps, ["c", "x", "a"]).map(a => a.url).join(), "c,a,b");
   assert.equal(monogram("đơn nghỉ"), "Đ");
 });

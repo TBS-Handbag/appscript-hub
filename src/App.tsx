@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { AppNav } from "./components/AppNav";
+import { FilterMenu } from "./components/InboxFilters";
 import { InboxSkeleton } from "./components/InboxSkeleton";
 import { NoticeDetail } from "./components/NoticeDetail";
 import { SnackbarProvider } from "./components/Snackbar";
@@ -8,8 +9,9 @@ import { useApps } from "./hooks/useApps";
 import { useInbox } from "./hooks/useInbox";
 import { useNow } from "./hooks/useNow";
 import { useScrollTop } from "./hooks/useScrollTop";
+import { useWide } from "./hooks/useWide";
 import { SHEET_EDIT_URL } from "./lib/catalog";
-import { tabTitles, type Tab } from "./lib/constants";
+import { DONE_TAB, tabTitles, type Tab } from "./lib/constants";
 import { todayLabel } from "./lib/format";
 import type { Notice } from "./lib/inboxStore";
 import { loginToken } from "./lib/loginToken";
@@ -24,13 +26,16 @@ function Hub() {
   const { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, toggleMuted } = useInbox();
   const apps = useApps();
   const now = useNow();
+  const wide = useWide();
   const { showTop, toTop } = useScrollTop();
 
   // State giao diện giữ ở đây để đổi tab rồi quay lại không mất bộ lọc.
   const [linkToken, setLinkToken] = useState(() => loginToken(window.location.search));
   // Link trong tin bot gửi (INBOX_URL trên server) có ?tab=inbox để mở thẳng hộp thư.
   const [tab, setTab] = useState<Tab>(() => linkToken || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
-  const [app, setApp] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
+  const app = filter === DONE_TAB || sources.some(s => s.id === filter) ? filter : null;
   const [dayLimit, setDayLimit] = useState(2);
   const [selected, setSelected] = useState<number | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -42,8 +47,13 @@ function Hub() {
     setSelected(notice.id);
   }, []);
 
-  const openSource = (id: string) => {
-    setApp(id);
+  const filterBy = (id: string | null) => {
+    setFilter(id);
+    setSelected(null);
+  };
+
+  const openSource = (id: string | null) => {
+    filterBy(id);
     setTab("inbox");
     window.scrollTo(0, 0);
   };
@@ -55,15 +65,24 @@ function Hub() {
     const trigger = detailTrigger.current;
     if (sel || !trigger) return;
     detailTrigger.current = null;
+    if (wide) return; // PC không có dialog để đóng nên không cần trả focus
     if (tab !== "inbox") activeTabButton.current?.focus();
     else if (trigger.isConnected) trigger.focus({ preventScroll: true });
     else activeFilterButton.current?.focus({ preventScroll: true });
-  }, [sel, tab]);
+  }, [sel, tab, wide]);
 
   const selectTab = (key: Tab, inDetail: boolean) => {
     setTab(key);
-    if (inDetail) closeDetail();
-    else if (tab === key) toTop();
+    if (inDetail) {
+      closeDetail();
+      return;
+    }
+    // Tin chọn từ lúc màn còn rộng: bỏ đi, không thì quay lại hộp thư là dialog tự bật
+    if (!wide) {
+      detailTrigger.current = null;
+      closeDetail();
+    }
+    if (tab === key) toTop();
   };
 
   const loggedIn = () => {
@@ -73,8 +92,11 @@ function Hub() {
   };
 
   const inbox = tab === "inbox";
-  const gutter = tab === "apps" ? "apps-gutter" : "inbox-gutter";
+  const gutter = tab === "apps" ? "max-lg:apps-gutter lg:px-8" : "max-lg:inbox-gutter lg:px-8";
   const needsLogin = signedOut || linkToken !== null;
+  const active = !needsLogin && (!me || me.status === "active");
+  // Hộp thư trên PC là khung cột cao hết màn hình, cột danh sách có tiêu đề riêng nên bỏ header chung
+  const columns = inbox && active;
   const subtitle =
     tab === "apps" ? "Bấm vào ô để mở app"
     : needsLogin ? "Chưa đăng nhập"
@@ -83,12 +105,12 @@ function Hub() {
     : tab === "sources" ? `${sources.length} nguồn đang kết nối`
     : "Tài khoản & Zalo Bot";
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh lg:pl-56">
       <header
-        className={`${gutter} fixed inset-x-0 top-0 z-50 flex h-[calc(env(safe-area-inset-top)+--spacing(15))] items-center pt-[calc(env(safe-area-inset-top)+--spacing(2.5))] pb-2.5 ${inbox ? "border-b border-border bg-card" : "bg-main-content"}`}
+        className={`${gutter} fixed inset-x-0 top-0 z-50 flex h-[calc(env(safe-area-inset-top)+--spacing(15))] items-center pt-[calc(env(safe-area-inset-top)+--spacing(2.5))] pb-2.5 border-border lg:sticky lg:border-b lg:bg-card ${columns ? "lg:hidden" : ""} ${inbox ? "border-b bg-card" : "bg-main-content"}`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={`flex-none place-items-center grid rounded-lg size-10 overflow-hidden ${loading && !needsLogin && tab !== "apps" ? "animate-pulse motion-reduce:animate-none" : ""}`} aria-hidden="true">
+          <span className={`flex-none place-items-center grid rounded-lg size-10 overflow-hidden lg:hidden ${loading && !needsLogin && tab !== "apps" ? "animate-pulse motion-reduce:animate-none" : ""}`} aria-hidden="true">
             <img src={`${import.meta.env.BASE_URL}logo-192.png`} alt="" width={40} height={40} className="size-full rounded-[inherit]" />
           </span>
           <span className="grid min-w-0">
@@ -108,7 +130,7 @@ function Hub() {
         )}
       </header>
       <main
-        className={`${gutter} overflow-x-clip ${inbox
+        className={`${columns ? "max-lg:inbox-gutter lg:h-dvh lg:bg-card lg:py-0" : `${gutter} lg:pt-6 lg:pb-10`} overflow-x-clip ${inbox
           ? "flex flex-col gap-4 pt-[calc(env(safe-area-inset-top)+--spacing(19))] pb-[calc(env(safe-area-inset-bottom)+--spacing(20))]"
           : "pt-[calc(env(safe-area-inset-top)+--spacing(17))] pb-[calc(env(safe-area-inset-bottom)+--spacing(22))]"
           }`}
@@ -129,11 +151,14 @@ function Hub() {
             srcOf={srcOf}
             now={now}
             offline={offline}
+            subtitle={subtitle}
             app={app}
-            setApp={setApp}
+            setApp={filterBy}
             dayLimit={dayLimit}
             setDayLimit={setDayLimit}
             activeFilterRef={activeFilterButton}
+            wide={wide}
+            selected={sel}
             onOpen={openDetail}
           />
         ) : tab === "sources" ? (
@@ -145,7 +170,7 @@ function Hub() {
       {showTop && (
         <button
           type="button"
-          className="right-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(25))] z-50 fixed place-items-center grid bg-card shadow-lg border border-border rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring size-11 text-foreground active:scale-[.94]"
+          className="right-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(25))] z-50 fixed place-items-center grid bg-card shadow-lg border border-border rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring size-11 text-foreground lg:right-6 lg:bottom-6 active:scale-[.94]"
           aria-label="Lên đầu trang"
           onClick={toTop}
         >
@@ -153,8 +178,13 @@ function Hub() {
         </button>
       )}
 
-      <AppNav tab={tab} activeRef={activeTabButton} onSelect={key => selectTab(key, false)} />
-      {sel && (
+      <AppNav
+        tab={tab}
+        activeRef={activeTabButton}
+        filters={wide && active && <FilterMenu notices={notices} sources={sources} app={app} active={inbox} onSelect={openSource} />}
+        onSelect={key => selectTab(key, false)}
+      />
+      {sel && inbox && !wide && (
         <NoticeDetail
           key={sel.id}
           notice={sel}

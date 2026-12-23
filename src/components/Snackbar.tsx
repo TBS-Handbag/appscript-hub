@@ -24,12 +24,12 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+--spacing(20))] z-[1001] flex justify-center"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+--spacing(20))] z-[1001] flex justify-center lg:bottom-6"
       >
         {snack && (
           <div
             key={snack.id}
-            className={`pointer-events-auto flex max-w-full items-center justify-between gap-2 rounded-lg bg-foreground px-4 py-3 text-base text-background ${snack.action ? "w-full" : "text-center"}`}
+            className={`pointer-events-auto flex max-w-full items-center justify-between gap-2 rounded-lg bg-foreground px-4 py-3 text-base text-background ${snack.action ? "w-full lg:w-auto" : "text-center"}`}
           >
             <span className="flex-1">{snack.text}</span>
             {snack.action && (
