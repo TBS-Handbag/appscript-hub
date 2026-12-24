@@ -113,6 +113,15 @@ export function useInbox() {
     };
   }, [refresh, sessionChanged, signedOut]);
 
+  // Mất kết nối thì thử lại ngay, rồi 10 giây một lần tới khi có lại; không chờ nhịp poll
+  useEffect(() => {
+    if (!offline) return;
+    const retry = () => { if (!document.hidden) void refresh(); };
+    retry();
+    const timer = window.setInterval(retry, 10_000);
+    return () => window.clearInterval(timer);
+  }, [offline, refresh]);
+
   const toggleMuted = (id: string, muted: boolean) => {
     setSources(ss => ss.map(s => (s.id === id ? { ...s, muted } : s)));
     setMuted(id, muted).then(refresh, () => setOffline(true));
