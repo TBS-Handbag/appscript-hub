@@ -92,7 +92,7 @@ export function useInbox() {
   // Poll khi trang đang hiện; ra nền thì dừng hẳn timer.
   useEffect(() => {
     if (signedOut) {
-      // Có thể vừa đăng nhập xong ở tab khác (app đã cài mở Zalo ở tab trình duyệt)
+      // Có thể vừa đăng nhập xong ở tab khác (app đã cài hướng dẫn đăng nhập bằng trình duyệt)
       const onReturn = () => { if (!document.hidden && getToken()) sessionChanged(); };
       document.addEventListener("visibilitychange", onReturn);
       return () => document.removeEventListener("visibilitychange", onReturn);

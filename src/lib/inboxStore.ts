@@ -55,7 +55,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body !== undefined) headers.set("content-type", "application/json");
-  const res = await fetch(import.meta.env.VITE_API_URL + path, { ...init, headers });
+  // Đổi qua lại giữa các app trên điện thoại có lúc làm request không bao giờ trả lời, không giới hạn thì trang treo mãi
+  const res = await fetch(import.meta.env.VITE_API_URL + path, { signal: AbortSignal.timeout(10_000), ...init, headers });
   if (!res.ok) throw new Error(`${res.status} ${path}`);
   return res.json() as Promise<T>;
 }
@@ -89,7 +90,8 @@ export function clearZaloLink(): void {
 }
 
 const openSession = (body: object) =>
-  call<{ token: string } | ZaloLink>("/me/session", { method: "POST", body: JSON.stringify(body) });
+  // 25 giây: server còn phải hỏi Zalo hai lần, mỗi lần tối đa 10 giây
+  call<{ token: string } | ZaloLink>("/me/session", { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(25_000) });
 
 export async function login(code: string, link?: string) {
   const session = await openSession({ token: code, link });

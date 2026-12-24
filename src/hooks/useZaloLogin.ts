@@ -34,7 +34,7 @@ export function useZaloLogin(onDone: () => void) {
     link,
     start: (appId: string) => {
       setStatus("busy");
-      goToZalo(appId).then(newTab => { if (newTab) setStatus("idle"); }, () => setStatus("failed"));
+      goToZalo(appId).catch(() => setStatus("failed"));
     },
     cancelLink: () => {
       clearZaloLink();
