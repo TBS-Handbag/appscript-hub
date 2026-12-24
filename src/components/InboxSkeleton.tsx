@@ -6,7 +6,7 @@ export function InboxSkeleton() {
     <div className="flex flex-col gap-4 lg:h-full lg:w-80 lg:gap-0 lg:overflow-hidden lg:border-r lg:border-border lg:bg-card xl:w-100" role="status">
       <span className="sr-only">Đang tải thông báo…</span>
       <div className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none lg:gap-0">
-        <div className="h-13 rounded-2xl bg-border lg:hidden" />
+        <div className="h-22 rounded-2xl bg-border lg:hidden" />
         <div className="flex h-11 items-center gap-6 overflow-hidden border-b border-border px-3 lg:h-15 lg:px-4">
           {[0, 1, 2, 3].map(i => <div key={i} className={`h-3.5 w-16 flex-none ${bar} ${i ? "lg:hidden" : ""}`} />)}
         </div>

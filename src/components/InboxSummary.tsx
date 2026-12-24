@@ -1,15 +1,36 @@
+import { Bell, CheckCheck } from "lucide-react";
+
 // Chỉ có ở mobile; trên PC con số này nằm ngay ở tab "Chưa xử lý".
 export function InboxSummary({ openCount }: { openCount: number }) {
+  const Icon = openCount ? Bell : CheckCheck;
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-linear-120 from-[color-mix(in_oklab,var(--primary),black_30%)] to-primary px-4 py-2 text-primary-foreground lg:hidden">
-      <svg viewBox="0 0 48 48" className="size-9 flex-none rotate-12" aria-hidden="true">
-        <path fill="#ffd166" d="M24 5a3 3 0 0 0-3 3.3A12 12 0 0 0 12 20v7.5l-3.4 5.2A2 2 0 0 0 10.3 36h27.4a2 2 0 0 0 1.7-3.3L36 27.5V20a12 12 0 0 0-9-11.7A3 3 0 0 0 24 5z" />
-        <path fill="#f5a623" d="M27 8.3A12 12 0 0 1 36 20v7.5l3.4 5.2a2 2 0 0 1-1.7 3.3H31l-1-8v-8c0-5-1-9-3-11.7zM18.5 38h11a5.5 5.5 0 0 1-11 0z" />
-        <circle cx="36" cy="11" r="6.5" fill={openCount ? "#ff4d5e" : "#10b981"} stroke="#0f5fdf" strokeWidth="2" />
-        {!openCount && <path d="m33 11 2.2 2.2 4-4.2" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />}
+    <div className="relative flex h-22 items-center overflow-hidden rounded-2xl bg-[color-mix(in_oklab,var(--primary),black_15%)] pr-28 pl-4 text-primary-foreground lg:hidden">
+      {/* Họa tiết: sóng tỏa ra từ icon, tâm (150, 44) trùng tâm ô tròn bên dưới */}
+      <svg viewBox="0 0 200 88" className="absolute inset-y-0 right-0 h-full" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="150" cy="44" r="108" fill="currentColor" fillOpacity=".04" stroke="none" />
+        <circle cx="150" cy="44" r="80" fill="currentColor" fillOpacity=".06" stroke="none" />
+        <circle cx="150" cy="44" r="54" fill="currentColor" fillOpacity=".08" stroke="none" />
+        <circle cx="150" cy="44" r="39" strokeOpacity=".35" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" />
+        <g stroke="none">
+          <circle cx="106" cy="18" r="3.5" fill="#ffd166" />
+          <circle cx="190" cy="70" r="4.5" fill="#ffd166" />
+          <circle cx="98" cy="66" r="2.5" fill="#fff" fillOpacity=".7" />
+          <circle cx="186" cy="14" r="2.5" fill="#fff" fillOpacity=".7" />
+        </g>
+        <path d="M118 78h8m-4-4v8M74 30h6m-3-3v6" strokeOpacity=".6" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
-      <p className="flex items-baseline gap-2 text-sm font-medium">
-        <span className="text-2xl leading-8 font-bold tracking-tight tabular-nums">{openCount}</span> thông báo chờ xử lý
+      <span className="absolute top-1/2 right-[50px] grid size-13 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#0058d8]" aria-hidden="true">
+        <Icon className="size-6" strokeWidth={2.2} />
+      </span>
+      <p className="relative grid min-w-0 gap-2">
+        <span className="text-sm leading-5 font-medium">{openCount ? "Đang chờ xử lý" : "Không còn tin chờ"}</span>
+        {openCount ? (
+          <span className="flex items-baseline gap-1.5 text-base font-semibold whitespace-nowrap">
+            <span className="text-4xl leading-9 font-bold tracking-tight tabular-nums">{openCount}</span> thông báo
+          </span>
+        ) : (
+          <span className="text-xl leading-7 font-bold tracking-tight">Đã xử lý hết</span>
+        )}
       </p>
     </div>
   );
