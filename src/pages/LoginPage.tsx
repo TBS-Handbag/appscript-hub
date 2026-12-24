@@ -4,7 +4,7 @@ import { Button, Input } from "../components/ui";
 import type { useZaloLogin } from "../hooks/useZaloLogin";
 import { fetchLoginInfo, login } from "../lib/inboxStore";
 import { loginToken } from "../lib/loginToken";
-import { isInstalledOnAndroid } from "../lib/zaloLogin";
+import { isOldAndroidInstall } from "../lib/zaloLogin";
 
 // Có token trong link thì vẫn phải bấm nút: Zalo tự mở link để tạo xem trước, và người dùng còn kịp chuyển sang Chrome/Safari.
 // App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
@@ -60,9 +60,9 @@ export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: st
           {zaloAppId && !zalo.link && (
             <>
               <Button disabled={busy} onClick={() => zalo.start(zaloAppId)}>{zalo.status === "busy" ? "Đang vào Zalo…" : "Đăng nhập bằng Zalo"}</Button>
-              {isInstalledOnAndroid() && (
+              {isOldAndroidInstall() && (
                 <p className="text-sm text-muted-foreground">
-                  Muốn vào bằng app Zalo, khỏi gõ mật khẩu: mở <strong className="break-all select-all">{window.location.host + import.meta.env.BASE_URL}</strong> bằng Chrome (hoặc trình duyệt đã dùng để cài app này), đăng nhập ở đó rồi quay lại đây.
+                  Muốn vào bằng app Zalo, khỏi gõ mật khẩu: mở <strong className="break-all select-all">{window.location.host + import.meta.env.BASE_URL}</strong> bằng Chrome (hoặc trình duyệt đã dùng để cài app này), đăng nhập ở đó rồi quay lại đây. Gỡ app này rồi cài lại thì lần sau khỏi làm bước này.
                 </p>
               )}
               <p className="text-center text-sm text-muted-foreground">hoặc dùng mã từ bot</p>
