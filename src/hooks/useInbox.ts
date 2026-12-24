@@ -91,7 +91,12 @@ export function useInbox() {
 
   // Poll khi trang đang hiện; ra nền thì dừng hẳn timer.
   useEffect(() => {
-    if (signedOut) return;
+    if (signedOut) {
+      // Có thể vừa đăng nhập xong ở tab khác (app đã cài mở Zalo ở tab trình duyệt)
+      const onReturn = () => { if (!document.hidden && getToken()) sessionChanged(); };
+      document.addEventListener("visibilitychange", onReturn);
+      return () => document.removeEventListener("visibilitychange", onReturn);
+    }
     let timer: number | undefined;
     const stop = () => window.clearInterval(timer);
     const start = () => {
@@ -106,7 +111,7 @@ export function useInbox() {
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [refresh, signedOut]);
+  }, [refresh, sessionChanged, signedOut]);
 
   const toggleMuted = (id: string, muted: boolean) => {
     setSources(ss => ss.map(s => (s.id === id ? { ...s, muted } : s)));
