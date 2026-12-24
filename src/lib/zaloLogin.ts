@@ -6,8 +6,8 @@ const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 
-/** App Android cài trước khi manifest có display_override minimal-ui: trang Zalo giấu nút mở app Zalo khi display-mode là standalone. */
-export const isOldAndroidInstall = () => /Android/i.test(navigator.userAgent) && window.matchMedia("(display-mode: standalone)").matches;
+/** Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài. Chỉ Android: ở đó app đã cài dùng chung phiên với trình duyệt, iPhone thì không. */
+export const isInstalledOnAndroid = () => /Android/i.test(navigator.userAgent) && window.matchMedia("(display-mode: standalone)").matches;
 
 export async function goToZalo(appId: string): Promise<void> {
   const state = random();
