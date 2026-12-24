@@ -51,7 +51,7 @@ export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: st
       {linkToken && status !== "expired" ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Mã chỉ dùng được một lần. Nếu đã cài QL App ra màn hình chính thì đừng bấm ở đây, hãy mở app đó rồi nhập mã trong tin nhắn.
+            Mã chỉ dùng được một lần. Nếu đã cài Hộp thông báo ra màn hình chính thì đừng bấm ở đây, hãy mở app đó rồi nhập mã trong tin nhắn.
           </p>
           <Button disabled={busy} onClick={() => void submit(linkToken)}>{busy ? "Đang đăng nhập…" : "Đăng nhập ở đây"}</Button>
         </>

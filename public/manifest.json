@@ -1,6 +1,6 @@
 {
-  "name": "QL App",
-  "short_name": "QL App",
+  "name": "Hộp thông báo",
+  "short_name": "Hộp thông báo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
