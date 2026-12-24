@@ -84,7 +84,7 @@ export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: st
               Mã đăng nhập
               <Input value={pasted} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="Ví dụ: K7M4-P2XQ" onChange={e => setPasted(e.target.value)} />
             </label>
-            <Button type="submit" secondary={!!zaloAppId && !zalo.link} disabled={busy || !pasted.trim()}>{status === "busy" ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
+            <Button type="submit" secondary={!!zaloAppId && !zalo.link && !pasted.trim()} disabled={busy || !pasted.trim()}>{status === "busy" ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
           </form>
         </>
       )}
