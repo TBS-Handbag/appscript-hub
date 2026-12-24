@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSnackbar } from "../components/Snackbar";
 import { POLL_MS } from "../lib/constants";
 import {
   fetchInbox,
   fetchMe,
   getToken,
   loadCache,
+  relabelDays,
   saveCache,
   setMuted,
   setToken,
@@ -31,6 +33,7 @@ function reconcile(prev: Notice[], next: Notice[]): Notice[] {
 
 // Dữ liệu server: me, notices, sources + poll và cache offline.
 export function useInbox() {
+  const { openSnackbar } = useSnackbar();
   const [initial] = useState(loadCache);
   const [me, setMe] = useState<Me | null>(null);
   const [notices, setNotices] = useState<Notice[]>(initial.notices);
@@ -75,6 +78,7 @@ export function useInbox() {
         setSignedOut(true);
         return;
       }
+      setNotices(prev => reconcile(prev, relabelDays(prev)));
       setOffline(true);
     }
     setLoading(false);
@@ -123,8 +127,13 @@ export function useInbox() {
   }, [offline, refresh]);
 
   const toggleMuted = (id: string, muted: boolean) => {
-    setSources(ss => ss.map(s => (s.id === id ? { ...s, muted } : s)));
-    setMuted(id, muted).then(refresh, () => setOffline(true));
+    const show = (value: boolean) => setSources(ss => ss.map(s => (s.id === id ? { ...s, muted: value } : s)));
+    show(muted);
+    setMuted(id, muted).then(refresh, () => {
+      show(!muted);
+      openSnackbar({ text: "Không lưu được, thử lại sau" });
+      void refresh(); // server có thể đã lưu rồi mới mất mạng
+    });
   };
 
   return { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, toggleMuted };

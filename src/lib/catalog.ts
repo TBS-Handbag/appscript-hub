@@ -36,7 +36,7 @@ const norm = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").repl
 
 // Đọc 1 tab thành mảng object, key là tiêu đề cột đã bỏ dấu ("Hiển thị với nhà máy " → "hien thi voi nha may")
 async function loadTab(gid: string): Promise<Row[]> {
-  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`, { cache: "no-store" });
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const [head = [], ...rows] = parseCSV(await r.text());
   const keys = head.map(norm);

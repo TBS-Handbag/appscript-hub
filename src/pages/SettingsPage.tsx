@@ -7,12 +7,9 @@ export function SettingsPage({ me, onSignedOut }: { me: Me | null; onSignedOut: 
   const { openSnackbar } = useSnackbar();
 
   const signOut = async () => {
-    try {
-      await logout();
-      onSignedOut();
-    } catch {
-      openSnackbar({ text: "Không đăng xuất được, thử lại sau" });
-    }
+    const ended = logout(); // phiên trên máy xoá ngay, chỉ còn chờ server
+    onSignedOut();
+    if (!(await ended)) openSnackbar({ text: "Đã đăng xuất trên máy này, nhưng chưa báo được cho máy chủ", duration: 6000 });
   };
 
   const rows = [

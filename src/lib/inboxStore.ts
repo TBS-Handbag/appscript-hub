@@ -71,6 +71,10 @@ function toNotice({ receivedAt, ...n }: ApiNotice): Notice {
   return { ...n, receivedAt, day, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
 }
 
+/** Tính lại "Hôm nay", "Hôm qua" cho tin đã lưu: qua nửa đêm là nhãn cũ sai. */
+export const relabelDays = (notices: Notice[]) =>
+  notices.map(n => (n.receivedAt ? toNotice({ ...n, receivedAt: n.receivedAt }) : n));
+
 export const fetchMe = () => call<Me>("/me");
 
 export const updateProfile = (name: string, employeeCode: string) =>
@@ -116,9 +120,11 @@ export async function loginWithZalo({ code, verifier }: ZaloReturn): Promise<boo
   localStorage.setItem(ZALO_LINK_KEY, JSON.stringify({ ...session, at: Date.now() }));
   return false;
 }
-export async function logout() {
-  await call("/me/session", { method: "DELETE" });
+/** Luôn xoá phiên trên máy, kể cả khi mất mạng: máy có thể dùng chung. false: server chưa nhận được yêu cầu. */
+export async function logout(): Promise<boolean> {
+  const ended = call("/me/session", { method: "DELETE" }).then(() => true, () => false); // đã đọc token trước khi xoá ở dòng dưới
   setToken(null);
+  return ended;
 }
 
 export async function fetchInbox(): Promise<{ notices: Notice[]; sources: Source[] }> {
@@ -134,7 +140,7 @@ export function loadCache(): Cache {
   try {
     const parsed = JSON.parse(read(CACHE_KEY) ?? "{}") as Partial<Cache>;
     return {
-      notices: Array.isArray(parsed.notices) ? parsed.notices : [],
+      notices: Array.isArray(parsed.notices) ? relabelDays(parsed.notices) : [],
       sources: Array.isArray(parsed.sources) ? parsed.sources : [],
     };
   } catch {

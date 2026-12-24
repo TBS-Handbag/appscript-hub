@@ -78,6 +78,7 @@ export function PendingPage({ me, refresh }: { me: Me; refresh: () => Promise<vo
             Họ và tên
             <Input
               placeholder="Ví dụ: Nguyễn Văn An"
+              maxLength={80} // bằng giới hạn của server
               value={profileName}
               onChange={e => setProfileName(e.target.value)}
             />
@@ -86,6 +87,7 @@ export function PendingPage({ me, refresh }: { me: Me; refresh: () => Promise<vo
             Mã nhân viên
             <Input
               placeholder="Ví dụ: NV012"
+              maxLength={32}
               value={profileCode}
               onChange={e => setProfileCode(e.target.value)}
             />
