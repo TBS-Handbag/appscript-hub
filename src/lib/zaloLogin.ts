@@ -9,18 +9,30 @@ const base64url = (bytes: Uint8Array) =>
 /** Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài. Chỉ Android: ở đó app đã cài dùng chung phiên với trình duyệt, iPhone thì không. */
 export const isInstalledOnAndroid = () => /Android/i.test(navigator.userAgent) && window.matchMedia("(display-mode: standalone)").matches;
 
-export async function goToZalo(appId: string): Promise<void> {
+/** App cài bằng trình duyệt khác thì không dùng chung phiên với Chrome, mở Chrome ở đó là vô ích. */
+const isChrome = () =>
+  (navigator as { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands.some(b => b.brand === "Google Chrome") ?? false;
+
+/** Link Android mở `url` bằng app Chrome; không mở được Chrome thì mở `url` ngay tại chỗ. */
+export const chromeIntent = (url: string) =>
+  `${url.replace(/^https:/, "intent:")}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+
+/** true: Zalo mở bên Chrome, trang này vẫn còn đó. */
+export async function goToZalo(appId: string): Promise<boolean> {
   const state = random();
   const verifier = random();
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   localStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier }));
-  window.location.href = `https://oauth.zaloapp.com/v4/permission?${new URLSearchParams({
+  const url = `https://oauth.zaloapp.com/v4/permission?${new URLSearchParams({
     app_id: appId,
     // Phải khớp Callback URL khai trong app Zalo
     redirect_uri: window.location.origin + import.meta.env.BASE_URL,
     code_challenge: base64url(new Uint8Array(digest)),
     state,
   })}`;
+  const inChrome = isInstalledOnAndroid() && isChrome();
+  window.location.href = inChrome ? chromeIntent(url) : url;
+  return inChrome;
 }
 
 export type ZaloReturn = { code: string; verifier: string };

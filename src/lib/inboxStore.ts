@@ -81,12 +81,19 @@ export const fetchLoginInfo = () => call<{ botName: string | null; zaloAppId?: s
 
 /** Zalo đã đăng nhập nhưng chưa nối với nhân viên nào; gửi kèm mã của bot để nối. */
 export type ZaloLink = { link: string; name: string };
-// sessionStorage: sang Zalo lấy mã rồi quay lại, trang tải lại vẫn còn
+// localStorage: Zalo trả về ở Chrome nhưng mã bot có thể được nhập trong app đã cài.
+// Quá 60 phút thì server cũng không nhận nữa (LINK_MINUTES), bỏ đi để người dùng máy sau không thấy.
+const ZALO_LINK_MS = 60 * 60_000;
 export function readZaloLink(): ZaloLink | null {
-  try { return JSON.parse(sessionStorage.getItem(ZALO_LINK_KEY) ?? "null") as ZaloLink | null; } catch { return null; }
+  try {
+    const saved = JSON.parse(read(ZALO_LINK_KEY) ?? "null") as (ZaloLink & { at: number }) | null;
+    return saved && Date.now() - saved.at < ZALO_LINK_MS ? saved : null;
+  } catch {
+    return null;
+  }
 }
 export function clearZaloLink(): void {
-  try { sessionStorage.removeItem(ZALO_LINK_KEY); } catch { /* trình duyệt chặn thì cũng chưa lưu gì */ }
+  try { localStorage.removeItem(ZALO_LINK_KEY); } catch { /* trình duyệt chặn thì cũng chưa lưu gì */ }
 }
 
 const openSession = (body: object) =>
@@ -106,7 +113,7 @@ export async function loginWithZalo({ code, verifier }: ZaloReturn): Promise<boo
     setToken(session.token);
     return true;
   }
-  sessionStorage.setItem(ZALO_LINK_KEY, JSON.stringify(session));
+  localStorage.setItem(ZALO_LINK_KEY, JSON.stringify({ ...session, at: Date.now() }));
   return false;
 }
 export async function logout() {

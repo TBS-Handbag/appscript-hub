@@ -29,12 +29,19 @@ export function useZaloLogin(onDone: () => void) {
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
+  // App đã cài: Zalo xong ở Chrome rồi mới quay lại đây
+  useEffect(() => {
+    const onReturn = () => { if (!document.hidden) setLink(readZaloLink()); };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, []);
+
   return {
     status,
     link,
     start: (appId: string) => {
       setStatus("busy");
-      goToZalo(appId).catch(() => setStatus("failed"));
+      goToZalo(appId).then(left => { if (left) setStatus("idle"); }, () => setStatus("failed"));
     },
     cancelLink: () => {
       clearZaloLink();

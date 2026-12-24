@@ -92,7 +92,15 @@ function Hub() {
     setLinkToken(null);
     sessionChanged();
   };
-  const zalo = useZaloLogin(loggedIn);
+  const zaloLogin = useZaloLogin(loggedIn);
+  const zalo = {
+    ...zaloLogin,
+    // Bỏ mã hết hạn trong link: đăng nhập xong ở Chrome rồi quay lại thì trang này không bị kẹt ở màn đăng nhập
+    start: (appId: string) => {
+      setLinkToken(null);
+      zaloLogin.start(appId);
+    },
+  };
 
   const inbox = tab === "inbox";
   const gutter = tab === "apps" ? "max-lg:apps-gutter lg:px-8" : "max-lg:inbox-gutter lg:px-8";
