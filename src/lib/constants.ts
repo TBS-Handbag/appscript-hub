@@ -15,7 +15,7 @@ export const tabTitles: Record<Tab, string> = {
 };
 export const tabs = [
   { key: "inbox", label: "Thông báo", icon: Inbox },
-  { key: "sources", label: "Nguồn", icon: Rss },
   { key: "apps", label: "Ứng dụng", icon: LayoutGrid },
+  { key: "sources", label: "Nguồn", icon: Rss },
   { key: "settings", label: "Cài đặt", icon: SlidersHorizontal },
 ] as const;

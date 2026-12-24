@@ -1,7 +1,9 @@
+import type { AppArt } from "../lib/app-icons";
 import { getSourceIcon } from "../lib/source-icons";
 
-export function AppIcon({ id, className = "size-10" }: { id: string; className?: string }) {
-  const { tile, art } = getSourceIcon(id);
+/** id: nguồn thông báo; icon: app trong danh mục */
+export function AppIcon({ className = "size-10", ...of }: { className?: string } & ({ id: string } | { icon: AppArt })) {
+  const { tile, art } = "icon" in of ? of.icon : getSourceIcon(of.id);
   return (
     <span
       className={`grid flex-none place-items-center rounded-xl ${className}`}

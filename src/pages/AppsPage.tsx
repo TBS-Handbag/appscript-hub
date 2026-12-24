@@ -5,13 +5,11 @@ import { AppIcon } from "../components/AppIcon";
 import { useSnackbar } from "../components/Snackbar";
 import { Button } from "../components/ui";
 import type { useApps } from "../hooks/useApps";
+import { APP_ICONS } from "../lib/app-icons";
 import { monogram, SHEET_EDIT_URL, sortApps, type AppGroup } from "../lib/catalog";
 
 // Màu theo thứ tự nhóm. Không dùng navy đậm vì chìm vào nền ở dark mode
 const GROUP_COLORS = ["#2F5D8A", "#1F6F6B", "#9B3D2E", "#5C6B2E", "#5B3A6B", "#7A5A12"];
-
-// Mã app trong sheet → id nguồn thông báo, để cùng một app thì cùng một icon ở mọi trang
-const SOURCE_OF_APP: Record<string, string> = { app_andon_7eb876: "andon", app_gembapro_1a88aa: "gemba", app_sx_maymoc: "mmtb" };
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const section = "grid gap-3 border-b border-border py-5 last:border-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6 md:py-7 lg:grid-cols-1 lg:gap-3 lg:border-0 lg:pt-0 lg:pb-8";
@@ -124,8 +122,9 @@ function Group({ group, color, saved, onOrder }: {
         )}
       </div>
       <div ref={listRef} className={tiles}>
-        {apps.map((a, i) => (
-          <a
+        {apps.map((a, i) => {
+          const icon = APP_ICONS[a.code];
+          return <a
             key={a.url}
             data-url={a.url}
             href={a.url}
@@ -136,7 +135,7 @@ function Group({ group, color, saved, onOrder }: {
             onClick={event => { if (sorting) event.preventDefault(); }}
             onKeyDown={event => onKeyDown(event, i)}
           >
-            {SOURCE_OF_APP[a.code] ? <AppIcon id={SOURCE_OF_APP[a.code]} className="size-11 md:size-14 lg:size-12" /> : <span
+            {icon ? <AppIcon icon={icon} className="size-11 md:size-14 lg:size-12" /> : <span
               className="grid size-11 flex-none place-items-center rounded-xl text-xl font-bold text-white shadow-[inset_0_-4px_0_rgb(0_0_0/.22)] transition-[translate,box-shadow] duration-80 group-active:translate-y-0.5 group-active:shadow-[inset_0_-1px_0_rgb(0_0_0/.22)] md:size-14 md:text-2xl lg:size-12 lg:text-xl"
               style={{ background: color }}
               aria-hidden="true"
@@ -152,8 +151,8 @@ function Group({ group, color, saved, onOrder }: {
                 <GripVertical className="size-5" />
               </span>
             )}
-          </a>
-        ))}
+          </a>;
+        })}
       </div>
     </section>
   );
