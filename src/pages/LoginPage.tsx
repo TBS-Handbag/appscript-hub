@@ -62,7 +62,7 @@ export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: st
               <Button disabled={busy} onClick={() => zalo.start(zaloAppId)}>{zalo.status === "busy" ? "Đang vào Zalo…" : "Đăng nhập bằng Zalo"}</Button>
               {isOldAndroidInstall() && (
                 <p className="text-sm text-muted-foreground">
-                  Muốn vào bằng app Zalo, khỏi gõ mật khẩu: mở <strong className="break-all select-all">{window.location.host + import.meta.env.BASE_URL}</strong> bằng Chrome (hoặc trình duyệt đã dùng để cài app này), đăng nhập ở đó rồi quay lại đây. Gỡ app này rồi cài lại thì lần sau khỏi làm bước này.
+                  Muốn vào bằng app Zalo, khỏi gõ mật khẩu: mở <strong className="break-all select-all">{window.location.host + import.meta.env.BASE_URL}</strong> bằng Chrome (hoặc trình duyệt đã dùng để cài app này), đăng nhập ở đó rồi quay lại đây.
                 </p>
               )}
               <p className="text-center text-sm text-muted-foreground">hoặc dùng mã từ bot</p>
