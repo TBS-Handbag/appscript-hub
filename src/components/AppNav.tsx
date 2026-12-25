@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { tabs, type Tab } from "../lib/constants";
+import { tabs, type Tab } from "../lib/tabs";
 
 export function AppNav({ tab, inDetail = false, activeRef, filters, onSelect }: {
   tab: Tab;

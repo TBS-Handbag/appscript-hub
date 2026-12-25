@@ -1,8 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, type RefObject } from "react";
 import { Check, Inbox } from "lucide-react";
-import { DONE_TAB } from "../lib/constants";
-import type { Notice, Source } from "../lib/inboxStore";
-import { AppIcon } from "./AppIcon";
+import { AppIcon } from "../../../components/AppIcon";
+import { DONE_FILTER, type Notice, type Source } from "../notice";
 
 type Props = {
   notices: Notice[];
@@ -16,7 +15,7 @@ function useFilters(notices: Notice[], sources: Source[]) {
     const open = notices.filter(n => !n.done);
     return [
       { id: null, name: "Chưa xử lý", count: open.length },
-      { id: DONE_TAB, name: "Đã xử lý", count: 0 },
+      { id: DONE_FILTER, name: "Đã xử lý", count: 0 },
       ...sources.map(s => ({ id: s.id, name: s.name, count: open.filter(n => n.app === s.id).length })),
     ];
   }, [notices, sources]);
@@ -61,6 +60,12 @@ export function FilterStrip({ notices, sources, app, onSelect, activeRef }: Prop
   );
 }
 
+function FilterIcon({ id }: { id: string | null }) {
+  if (id === null) return <Inbox className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />;
+  if (id === DONE_FILTER) return <Check className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />;
+  return <AppIcon id={id} className="size-5 rounded-md!" />;
+}
+
 // Từ lg: bộ lọc nằm trong menu trái, thay cho mục "Thông báo". active = false khi đang ở trang khác.
 export function FilterMenu({ notices, sources, app, onSelect, active: inbox }: Props & { active: boolean }) {
   const filters = useFilters(notices, sources);
@@ -77,9 +82,7 @@ export function FilterMenu({ notices, sources, app, onSelect, active: inbox }: P
               aria-current={active || undefined}
               onClick={() => onSelect(id)}
             >
-              {id === null ? <Inbox className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />
-                : id === DONE_TAB ? <Check className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />
-                : <AppIcon id={id} className="size-5 rounded-md!" />}
+              <FilterIcon id={id} />
               <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
               {count > 0 && (
                 <span className="flex-none text-xs font-semibold tabular-nums">

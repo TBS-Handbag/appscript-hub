@@ -1,6 +1,5 @@
-import { getSourceIcon, type SourceIcon } from "./source-icons";
-
-export type AppArt = Pick<SourceIcon, "tile" | "art">;
+import type { AppArt } from "../../components/AppIcon";
+import { getSourceIcon } from "../../lib/source-icons";
 
 // Mã app trong sheet → icon. App cũng là nguồn thông báo thì lấy icon của nguồn, để mọi trang giống nhau.
 // App không gửi thông báo thì vẽ ở đây, cùng quy ước với source-icons.ts (file đó phải giống bản ở server).

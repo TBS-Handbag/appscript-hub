@@ -1,26 +1,29 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ArrowUp } from "lucide-react";
+import { AppHeader } from "./components/AppHeader";
 import { AppNav } from "./components/AppNav";
-import { FilterMenu } from "./components/InboxFilters";
-import { InboxSkeleton } from "./components/InboxSkeleton";
-import { NoticeDetail } from "./components/NoticeDetail";
 import { SnackbarProvider } from "./components/Snackbar";
-import { useApps } from "./hooks/useApps";
-import { useInbox } from "./hooks/useInbox";
+import { SHEET_EDIT_URL } from "./features/apps/api/sheet";
+import { useApps } from "./features/apps/hooks/useApps";
+import { LoginCard } from "./features/auth/components/LoginCard";
+import { PendingCard } from "./features/auth/components/PendingCard";
+import { useZaloLogin } from "./features/auth/hooks/useZaloLogin";
+import { loginToken } from "./features/auth/loginToken";
+import { isZaloReturn } from "./features/auth/zaloLogin";
+import { FilterMenu } from "./features/inbox/components/InboxFilters";
+import { InboxSkeleton } from "./features/inbox/components/InboxSkeleton";
+import { NoticeDetail } from "./features/inbox/components/NoticeDetail";
+import { useInbox } from "./features/inbox/hooks/useInbox";
+import { DONE_FILTER, type Notice } from "./features/inbox/notice";
 import { useNow } from "./hooks/useNow";
 import { useScrollTop } from "./hooks/useScrollTop";
 import { useWide } from "./hooks/useWide";
-import { useZaloLogin } from "./hooks/useZaloLogin";
-import { SHEET_EDIT_URL } from "./lib/catalog";
-import { DONE_TAB, tabTitles, type Tab } from "./lib/constants";
 import { todayLabel } from "./lib/format";
-import type { Notice } from "./lib/inboxStore";
-import { loginToken } from "./lib/loginToken";
-import { isZaloReturn } from "./lib/zaloLogin";
+import { queryClient } from "./lib/queryClient";
+import { tabTitles, type Tab } from "./lib/tabs";
 import { AppsPage } from "./pages/AppsPage";
 import { InboxPage } from "./pages/InboxPage";
-import { LoginPage } from "./pages/LoginPage";
-import { PendingPage } from "./pages/PendingPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SourcesPage } from "./pages/SourcesPage";
 
@@ -37,7 +40,7 @@ function Hub() {
   const [tab, setTab] = useState<Tab>(() => linkToken || isZaloReturn(window.location.search) || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [filter, setFilter] = useState<string | null>(null);
   // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
-  const app = filter === DONE_TAB || sources.some(s => s.id === filter) ? filter : null;
+  const app = filter === DONE_FILTER || sources.some(s => s.id === filter) ? filter : null;
   const [dayLimit, setDayLimit] = useState(2);
   const [selected, setSelected] = useState<number | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -108,28 +111,52 @@ function Hub() {
   const active = !needsLogin && (!me || me.status === "active");
   // Hộp thư trên PC là khung cột cao hết màn hình, cột danh sách có tiêu đề riêng nên bỏ header chung
   const columns = inbox && active;
-  const subtitle =
-    tab === "apps" ? "Bấm vào ô để mở app"
-    : needsLogin ? "Chưa đăng nhập"
-    : loading ? "Đang cập nhật…"
-    : inbox ? todayLabel()
-    : tab === "sources" ? `${sources.length} nguồn đang kết nối`
-    : "Tài khoản & Zalo Bot";
+  const subtitle = getSubtitle();
+
+  function getSubtitle() {
+    if (tab === "apps") return "Bấm vào ô để mở app";
+    if (needsLogin) return "Chưa đăng nhập";
+    if (loading) return "Đang cập nhật…";
+    if (inbox) return todayLabel();
+    return tab === "sources" ? `${sources.length} nguồn đang kết nối` : "Tài khoản & Zalo Bot";
+  }
+
+  function renderPage() {
+    if (tab === "apps") return <AppsPage {...apps} />;
+    if (needsLogin) return <LoginCard linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />;
+    if (tab === "settings") return <SettingsPage me={me} onSignedOut={sessionChanged} />; // chưa được duyệt vẫn mở được để còn đăng xuất
+    if (me && me.status !== "active") return <PendingCard me={me} refresh={refresh} />;
+    if (tab === "sources") return <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />;
+    // Có cache thì hiện dữ liệu cũ ngay, chỉ báo đang cập nhật ở header
+    if (loading && !notices.length) return <InboxSkeleton />;
+    return (
+      <InboxPage
+        notices={notices}
+        sources={sources}
+        srcOf={srcOf}
+        now={now}
+        offline={offline}
+        subtitle={subtitle}
+        app={app}
+        setApp={filterBy}
+        dayLimit={dayLimit}
+        setDayLimit={setDayLimit}
+        activeFilterRef={activeFilterButton}
+        wide={wide}
+        selected={sel}
+        onOpen={openDetail}
+      />
+    );
+  }
+
   return (
     <div className="min-h-dvh lg:pl-56">
-      <header
-        className={`${gutter} fixed inset-x-0 top-0 z-50 flex h-[calc(env(safe-area-inset-top)+--spacing(15))] items-center pt-[calc(env(safe-area-inset-top)+--spacing(2.5))] pb-2.5 border-border lg:sticky lg:border-b lg:bg-card ${columns ? "lg:hidden" : ""} ${inbox ? "border-b bg-card" : "bg-main-content"}`}
-      >
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span className={`flex-none place-items-center grid rounded-lg size-10 overflow-hidden lg:hidden ${loading && !needsLogin && tab !== "apps" ? "animate-pulse motion-reduce:animate-none" : ""}`} aria-hidden="true">
-            <img src={`${import.meta.env.BASE_URL}logo-192.png`} alt="" width={40} height={40} className="size-full rounded-[inherit]" />
-          </span>
-          <span className="grid min-w-0">
-            <h1 className="truncate text-lg leading-6 font-bold tracking-tight">{tabTitles[tab]}</h1>
-            <span className="truncate text-xs font-medium">{subtitle}</span>
-          </span>
-        </span>
-        {tab === "apps" && (
+      <AppHeader
+        title={tabTitles[tab]}
+        subtitle={subtitle}
+        loading={loading && !needsLogin && tab !== "apps"}
+        className={`${gutter} ${columns ? "lg:hidden" : ""} ${inbox ? "border-b bg-card" : "bg-main-content"}`}
+        action={tab === "apps" && (
           <a
             className="rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:hidden"
             href={SHEET_EDIT_URL}
@@ -139,44 +166,14 @@ function Hub() {
             Sửa danh sách
           </a>
         )}
-      </header>
+      />
       <main
         className={`${columns ? "max-lg:inbox-gutter lg:h-dvh lg:bg-card lg:py-0" : `${gutter} lg:pt-6 lg:pb-10`} overflow-x-clip ${inbox
           ? "flex flex-col gap-4 pt-[calc(env(safe-area-inset-top)+--spacing(19))] pb-[calc(env(safe-area-inset-bottom)+--spacing(20))]"
           : "pt-[calc(env(safe-area-inset-top)+--spacing(17))] pb-[calc(env(safe-area-inset-bottom)+--spacing(22))]"
           }`}
       >
-        {/* Có cache thì hiện dữ liệu cũ ngay, chỉ báo đang cập nhật ở header. */}
-        {tab === "apps" ? (
-          <AppsPage {...apps} />
-        ) : needsLogin ? (
-          <LoginPage linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />
-        ) : me && me.status !== "active" && tab !== "settings" ? ( // Cài đặt vẫn mở để còn đăng xuất được
-          <PendingPage me={me} refresh={refresh} />
-        ) : inbox && loading && !notices.length ? (
-          <InboxSkeleton />
-        ) : inbox ? (
-          <InboxPage
-            notices={notices}
-            sources={sources}
-            srcOf={srcOf}
-            now={now}
-            offline={offline}
-            subtitle={subtitle}
-            app={app}
-            setApp={filterBy}
-            dayLimit={dayLimit}
-            setDayLimit={setDayLimit}
-            activeFilterRef={activeFilterButton}
-            wide={wide}
-            selected={sel}
-            onOpen={openDetail}
-          />
-        ) : tab === "sources" ? (
-          <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />
-        ) : (
-          <SettingsPage me={me} onSignedOut={sessionChanged} />
-        )}
+        {renderPage()}
       </main>
       {showTop && (
         <button
@@ -211,8 +208,10 @@ function Hub() {
 
 export default function App() {
   return (
-    <SnackbarProvider>
-      <Hub />
-    </SnackbarProvider>
+    <QueryClientProvider client={queryClient}>
+      <SnackbarProvider>
+        <Hub />
+      </SnackbarProvider>
+    </QueryClientProvider>
   );
 }

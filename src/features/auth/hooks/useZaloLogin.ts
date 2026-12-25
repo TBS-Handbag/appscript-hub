@@ -1,25 +1,33 @@
-import { useEffect, useState } from "react";
-import { clearZaloLink, loginWithZalo, readZaloLink } from "../lib/inboxStore";
-import { goToZalo, isZaloReturn, takeZaloReturn } from "../lib/zaloLogin";
+import { useEffect, useEffectEvent, useState } from "react";
+import { loginWithZalo } from "../api/auth";
+import { clearZaloLink, readZaloLink } from "../zaloLink";
+import { goToZalo, isZaloReturn, takeZaloReturn } from "../zaloLogin";
+
+async function completeLogin() {
+  const back = takeZaloReturn();
+  if (!back) throw new Error("Mã Zalo không khớp lần bấm nút trên máy này");
+  return loginWithZalo(back);
+}
 
 /** Nút "Đăng nhập bằng Zalo". `link` khác null: Zalo xong rồi nhưng chưa biết là nhân viên nào, cần mã từ bot. */
 export function useZaloLogin(onDone: () => void) {
   const [status, setStatus] = useState<"idle" | "busy" | "failed">(() => (isZaloReturn(window.location.search) ? "busy" : "idle"));
   const [link, setLink] = useState(readZaloLink);
 
-  // Chạy một lần lúc mở trang; takeZaloReturn xoá mã khỏi địa chỉ nên lần chạy lại của StrictMode không làm gì
-  useEffect(() => {
-    if (!isZaloReturn(window.location.search)) return;
-    const back = takeZaloReturn();
-    if (!back) {
-      setStatus("failed");
-      return;
-    }
-    loginWithZalo(back).then(done => {
+  const finishReturn = useEffectEvent(async () => {
+    try {
+      const done = await completeLogin();
       setStatus("idle");
       setLink(readZaloLink());
       if (done) onDone();
-    }, () => setStatus("failed"));
+    } catch {
+      setStatus("failed");
+    }
+  });
+  // Chạy một lần lúc mở trang; takeZaloReturn xoá mã khỏi địa chỉ nên lần chạy lại của StrictMode không làm gì
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- báo nhầm: state chỉ đổi sau await
+    if (isZaloReturn(window.location.search)) void finishReturn();
   }, []);
 
   // Quay lại bằng nút Back thì trình duyệt giữ nguyên trang cũ, nút phải bấm lại được

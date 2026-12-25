@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
-import { Note } from "../components/Note";
-import { Button, Input } from "../components/ui";
+import { useState } from "react";
+import { Note } from "../../../components/Note";
+import { Button, Input } from "../../../components/ui";
+import { isUnauthorized } from "../../../lib/http";
+import { login } from "../api/auth";
+import { useLoginInfo } from "../hooks/useLoginInfo";
 import type { useZaloLogin } from "../hooks/useZaloLogin";
-import { fetchLoginInfo, login } from "../lib/inboxStore";
-import { loginToken } from "../lib/loginToken";
-import { isInstalledOnAndroid } from "../lib/zaloLogin";
+import { loginToken } from "../loginToken";
+import { isInstalledOnAndroid } from "../zaloLogin";
 
 // Có token trong link thì vẫn phải bấm nút: Zalo tự mở link để tạo xem trước, và người dùng còn kịp chuyển sang Chrome/Safari.
 // App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
-export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: string | null; signedIn: boolean; zalo: ReturnType<typeof useZaloLogin>; onDone: () => void }) {
+export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: string | null; signedIn: boolean; zalo: ReturnType<typeof useZaloLogin>; onDone: () => void }) {
   const [status, setStatus] = useState<"idle" | "busy" | "expired" | "failed" | "invalid">("idle");
   const [pasted, setPasted] = useState("");
-  const [info, setInfo] = useState<Awaited<ReturnType<typeof fetchLoginInfo>> | null>(null);
-  useEffect(() => { fetchLoginInfo().then(setInfo, () => {}); }, []); // không có thì chỉ thiếu gợi ý tên bot và nút Zalo
+  const info = useLoginInfo();
   const botName = info?.botName;
   const zaloAppId = info?.zaloAppId;
 
@@ -27,7 +28,7 @@ export function LoginPage({ linkToken, signedIn, zalo, onDone }: { linkToken: st
       zalo.cancelLink(); // dùng xong phải bỏ, không thì đăng xuất rồi người khác nhập mã sẽ bị nối vào Zalo này
       onDone();
     } catch (e) {
-      const expired = e instanceof Error && e.message.startsWith("401");
+      const expired = isUnauthorized(e);
       // Bấm lại link cũ trong chat khi vẫn còn đăng nhập thì vào thẳng hộp thư.
       if (expired && signedIn) onDone();
       else setStatus(expired ? "expired" : "failed");

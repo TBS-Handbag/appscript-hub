@@ -1,5 +1,6 @@
-import type { AppArt } from "../lib/app-icons";
-import { getSourceIcon } from "../lib/source-icons";
+import { getSourceIcon, type SourceIcon } from "../lib/source-icons";
+
+export type AppArt = Pick<SourceIcon, "tile" | "art">;
 
 /** id: nguồn thông báo; icon: app trong danh mục */
 export function AppIcon({ className = "size-10", ...of }: { className?: string } & ({ id: string } | { icon: AppArt })) {

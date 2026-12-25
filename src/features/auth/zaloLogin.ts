@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Đăng nhập bằng Zalo (OAuth v4 + PKCE): sang trang Zalo rồi quay về đúng địa chỉ hub kèm ?code&state.
 // Để ở localStorage: trên điện thoại Zalo có thể trả về ở tab khác.
 const PENDING_KEY = "ql-app-zalo-login";
@@ -9,9 +11,13 @@ const base64url = (bytes: Uint8Array) =>
 /** Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài. Chỉ Android: ở đó app đã cài dùng chung phiên với trình duyệt, iPhone thì không. */
 export const isInstalledOnAndroid = () => /Android/i.test(navigator.userAgent) && window.matchMedia("(display-mode: standalone)").matches;
 
+// Chỉ trình duyệt nhân Chromium có, TypeScript chưa khai
+declare global {
+  interface Navigator { userAgentData?: { brands: { brand: string }[] } }
+}
+
 /** App cài bằng trình duyệt khác thì không dùng chung phiên với Chrome, mở Chrome ở đó là vô ích. */
-const isChrome = () =>
-  (navigator as { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands.some(b => b.brand === "Google Chrome") ?? false;
+const isChrome = () => navigator.userAgentData?.brands.some(b => b.brand === "Google Chrome") ?? false;
 
 /** Link Android mở `url` bằng app Chrome; không mở được Chrome thì mở `url` ngay tại chỗ. */
 export const chromeIntent = (url: string) =>
@@ -35,6 +41,7 @@ export async function goToZalo(appId: string): Promise<boolean> {
   return inChrome;
 }
 
+const pendingSchema = z.object({ state: z.string().min(1), verifier: z.string().min(1) });
 export type ZaloReturn = { code: string; verifier: string };
 
 /** `pending` là chuỗi đã lưu lúc bấm nút. Sai state thì bỏ: có thể là link người khác gửi để nối Zalo của họ vào tài khoản này. */
@@ -42,8 +49,8 @@ export function parseZaloReturn(search: string, pending: string | null): ZaloRet
   const params = new URLSearchParams(search);
   const code = params.get("code");
   try {
-    const { state, verifier } = JSON.parse(pending ?? "{}") as { state?: string; verifier?: string };
-    return code && state && verifier && params.get("state") === state ? { code, verifier } : null;
+    const { state, verifier } = pendingSchema.parse(JSON.parse(pending ?? "null"));
+    return code && params.get("state") === state ? { code, verifier } : null;
   } catch {
     return null;
   }

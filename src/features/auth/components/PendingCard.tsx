@@ -1,11 +1,23 @@
 import { useState } from "react";
-import { Button, Input } from "../components/ui";
-import { Note } from "../components/Note";
-import { useSnackbar } from "../components/Snackbar";
-import { fetchMe, updateProfile, type Me } from "../lib/inboxStore";
+import { Button, Input } from "../../../components/ui";
+import { Note } from "../../../components/Note";
+import { useSnackbar } from "../../../components/Snackbar";
+import { fetchMe, updateProfile, type Me } from "../api/auth";
+
+function statusText(me: Me, sent: boolean) {
+  if (me.status === "disabled") return {
+    title: "Tài khoản đã bị khoá",
+    note: "Tài khoản của bạn không còn quyền truy cập. Liên hệ quản trị viên nếu cần mở lại.",
+  };
+  if (sent) return {
+    title: "Đã gửi, đang chờ duyệt",
+    note: "Quản trị viên sẽ xem thông tin của bạn. Được duyệt là ứng dụng tự mở, không cần gửi lại.",
+  };
+  return { title: "Tài khoản chờ duyệt", note: "Nhập họ tên và mã nhân viên để quản trị viên duyệt." };
+}
 
 // Màn cho tài khoản chưa active: pending thì nhập hồ sơ chờ duyệt, disabled thì báo khoá.
-export function PendingPage({ me, refresh }: { me: Me; refresh: () => Promise<void> }) {
+export function PendingCard({ me, refresh }: { me: Me; refresh: () => Promise<void> }) {
   const { openSnackbar } = useSnackbar();
   const [profileName, setProfileName] = useState(me.name);
   const [profileCode, setProfileCode] = useState(me.employeeCode);
@@ -43,18 +55,11 @@ export function PendingPage({ me, refresh }: { me: Me; refresh: () => Promise<vo
     }
   };
 
+  const { title, note } = statusText(me, sent);
   return (
     <div className="mb-4 max-w-2xl rounded-2xl border border-border bg-card p-4">
-      <h2 className="text-xl font-medium">
-        {me.status === "disabled" ? "Tài khoản đã bị khoá" : sent ? "Đã gửi, đang chờ duyệt" : "Tài khoản chờ duyệt"}
-      </h2>
-      <Note danger={me.status === "disabled"} className="mt-3">
-        {me.status === "disabled"
-          ? "Tài khoản của bạn không còn quyền truy cập. Liên hệ quản trị viên nếu cần mở lại."
-          : sent
-            ? "Quản trị viên sẽ xem thông tin của bạn. Được duyệt là ứng dụng tự mở, không cần gửi lại."
-            : "Nhập họ tên và mã nhân viên để quản trị viên duyệt."}
-      </Note>
+      <h2 className="text-xl font-medium">{title}</h2>
+      <Note danger={me.status === "disabled"} className="mt-3">{note}</Note>
       {me.status === "pending" && (sent ? (
         <div className="mt-4 flex flex-col gap-3">
           <dl className="grid gap-3 text-base">

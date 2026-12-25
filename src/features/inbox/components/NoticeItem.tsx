@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { sourceColors } from "../lib/sourceColors";
-import type { Notice, Source } from "../lib/inboxStore";
-import { AppIcon } from "./AppIcon";
+import { sourceColors } from "../sourceColors";
+import type { Notice, Source } from "../notice";
+import { AppIcon } from "../../../components/AppIcon";
 
 // memo: `time` là chuỗi đã format nên nhịp 30s chỉ render lại mục có chữ thời gian đổi.
 export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, current, onOpen }: {

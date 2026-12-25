@@ -3,11 +3,28 @@ export const todayLabel = () => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export const ago = (t: number | undefined, now: number) => {
-  if (!t) return "";
+const pad = (n: number) => String(n).padStart(2, "0");
+const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+/** Số ngày theo lịch, không phải số lần đủ 24 giờ: tin tối hôm kia là 2 ngày trước. */
+const daysAgo = (t: number, now: number) => Math.round((dayStart(now) - dayStart(t)) / 86_400_000);
+
+export const ago = (t: number, now: number) => {
   const m = Math.max(0, Math.floor((now - t) / 60_000));
   if (m < 1) return "Vừa xong";
   if (m < 60) return `${m} phút trước`;
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h} giờ trước` : `${Math.floor(h / 24)} ngày trước`;
+  return h < 24 ? `${h} giờ trước` : `${daysAgo(t, now)} ngày trước`;
+};
+
+export const dayLabel = (t: number, now: number) => {
+  const days = daysAgo(t, now);
+  if (days <= 0) return "Hôm nay";
+  if (days === 1) return "Hôm qua";
+  const d = new Date(t);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
+export const timeLabel = (t: number) => {
+  const d = new Date(t);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };

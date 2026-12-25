@@ -1,11 +1,6 @@
 import { Inbox, LayoutGrid, Rss, SlidersHorizontal } from "lucide-react";
 
-export const POLL_MS = 30_000;
-
 export type Tab = "apps" | "inbox" | "sources" | "settings";
-
-// Bộ lọc "Đã xử lý" dùng chung state với bộ lọc nguồn; mã nguồn không được chứa "#".
-export const DONE_TAB = "#done";
 
 export const tabTitles: Record<Tab, string> = {
   apps: "Ứng dụng",
