@@ -155,7 +155,7 @@ function Hub() {
         title={tabTitles[tab]}
         subtitle={subtitle}
         loading={loading && !needsLogin && tab !== "apps"}
-        className={`${gutter} ${columns ? "lg:hidden" : ""} ${inbox ? "border-b bg-card" : "bg-main-content"}`}
+        className={`${gutter} ${columns ? "lg:hidden" : ""}`}
         action={tab === "apps" && (
           <a
             className="rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:hidden"

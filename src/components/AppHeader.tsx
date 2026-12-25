@@ -9,7 +9,7 @@ export function AppHeader({ title, subtitle, loading, className, action }: {
 }) {
   return (
     <header
-      className={`${className} fixed inset-x-0 top-0 z-50 flex h-[calc(env(safe-area-inset-top)+--spacing(15))] items-center pt-[calc(env(safe-area-inset-top)+--spacing(2.5))] pb-2.5 border-border lg:sticky lg:border-b lg:bg-card`}
+      className={`${className} fixed inset-x-0 top-0 z-50 flex h-[calc(env(safe-area-inset-top)+--spacing(15))] items-center pt-[calc(env(safe-area-inset-top)+--spacing(2.5))] pb-2.5 border-b border-border bg-card lg:sticky`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <span className={`flex-none place-items-center grid rounded-lg size-10 overflow-hidden lg:hidden ${loading ? "animate-pulse motion-reduce:animate-none" : ""}`} aria-hidden="true">
