@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { isAndroid, isInstalled } from "../../../lib/device";
+import { isInstalled } from "../../../lib/device";
 import { isUnauthorized } from "../../../lib/http";
 import { collectZaloLogin, finishZaloLogin, startZaloLogin } from "../api/auth";
 import { clearZaloLink, readZaloLink } from "../zaloLink";
-import { chromeIntent, clearPending, readPending, readZaloReturn, savePending, zaloUrl } from "../zaloLogin";
+import { clearPending, readPending, readZaloReturn, savePending, zaloUrl } from "../zaloLogin";
 
 const COLLECT_MS = 3_000;
 const REOPEN_MS = 5 * 60_000;
@@ -30,8 +30,7 @@ export function useZaloLogin(onDone: () => void) {
       const next = { ...login, fromApp: isInstalled() };
       savePending(next);
       setPending(next);
-      const url = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
-      window.location.href = isAndroid() && isInstalled() ? chromeIntent(url) : url;
+      window.location.href = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
     },
   });
 

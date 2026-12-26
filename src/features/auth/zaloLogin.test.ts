@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mock, test } from "node:test";
 import { fakeLocalStorage } from "../../lib/fakeLocalStorage.ts";
-import { chromeIntent, clearPending, readPending, readZaloReturn, savePending, zaloUrl } from "./zaloLogin.ts";
+import { clearPending, readPending, readZaloReturn, savePending, zaloUrl } from "./zaloLogin.ts";
 
 const store = fakeLocalStorage();
 
@@ -27,10 +28,13 @@ test("chỉ coi là Zalo trả về khi có đủ code và state", () => {
   assert.equal(readZaloReturn("?tab=inbox"), null);
 });
 
-test("link mở Chrome giữ nguyên địa chỉ Zalo và có đường lui", () => {
+test("link đăng nhập Zalo đủ tham số", () => {
   const url = zaloUrl("1", "https://a.b/hub/", { state: "s", challenge: "c" });
   assert.equal(url, "https://oauth.zaloapp.com/v4/permission?app_id=1&redirect_uri=https%3A%2F%2Fa.b%2Fhub%2F&code_challenge=c&state=s");
-  const [target, extras] = chromeIntent(url).split("#");
-  assert.equal(target, url.replace("https://", "intent://"));
-  assert.deepEqual(extras.split(";"), ["Intent", "scheme=https", "package=com.android.chrome", `S.browser_fallback_url=${encodeURIComponent(url)}`, "end"]);
+});
+
+test("app Android chạy toàn màn hình, không thì trang Zalo giấu nút mở app Zalo", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../../../public/manifest.json", import.meta.url), "utf8"));
+  assert.deepEqual(manifest.display_override, ["fullscreen"]);
+  assert.equal(manifest.display, "standalone"); // iPhone chỉ đọc dòng này
 });

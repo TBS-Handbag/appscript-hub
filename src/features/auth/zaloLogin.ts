@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-// Đăng nhập bằng Zalo (OAuth v4 + PKCE). Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài, nên phải mở nó ở trình duyệt,
-// mà trình duyệt có thể không chung bộ nhớ với app (iPhone, app cài bằng trình duyệt khác). Vì vậy server giữ kết quả:
+// Đăng nhập bằng Zalo (OAuth v4 + PKCE). Trang Zalo giấu nút mở app Zalo khi thấy display-mode là standalone. App Android vẫn giữ trang đó
+// trong cửa sổ của mình, nên manifest.json phải có display_override fullscreen: bỏ dòng đó là người dùng chỉ còn ô mật khẩu.
+// Trang Zalo cũng có thể xong ở trình duyệt không chung bộ nhớ với app (iPhone, app cài bằng trình duyệt khác). Vì vậy server giữ kết quả:
 // app xin một lượt đăng nhập, trình duyệt nộp mã Zalo cho lượt đó, app cầm `secret` tới lấy phiên.
 const PENDING_KEY = "ql-app-zalo-login";
 const PENDING_MS = 15 * 60_000; // bằng LOGIN_MINUTES trên server
@@ -30,10 +31,6 @@ export const zaloUrl = (appId: string, redirectUri: string, { state, challenge }
     code_challenge: challenge,
     state,
   })}`;
-
-/** Link Android mở `url` bằng app Chrome; không mở được Chrome thì mở `url` ngay tại chỗ. */
-export const chromeIntent = (url: string) =>
-  `${url.replace(/^https:/, "intent:")}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
 
 export type ZaloReturn = { state: string; code: string };
 
