@@ -3,11 +3,11 @@ import { Clock, ExternalLink } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
 import { dayLabel, timeLabel } from "../../../lib/format";
 import { stepColors } from "../sourceColors";
-import { stepOf, type Notice, type Source } from "../notice";
+import { bodyRuns, stepOf, type Notice, type Source } from "../notice";
 
 // Dưới lg là thẻ trong dialog; từ lg phủ kín khung đọc, dòng đầu thành thanh công cụ dính trên cùng.
 export function NoticeArticle({ notice, source, now, action }: { notice: Notice; source: Source; now: number; action?: ReactNode }) {
-  const { id, done, title, body, receivedAt } = notice;
+  const { id, done, title, receivedAt } = notice;
   const day = dayLabel(receivedAt, now);
   const time = timeLabel(receivedAt);
   const step = stepOf(notice);
@@ -24,7 +24,17 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
         </div>
         <h2 className="mt-3 mb-2 text-xl font-bold tracking-tight text-balance wrap-anywhere lg:mx-8 lg:mt-8 lg:text-2xl">{title}</h2>
         <p className="mx-8 mb-6 text-sm text-muted-foreground tabular-nums max-lg:hidden">{day}, {time}</p>
-        <p className="max-w-prose text-base leading-relaxed whitespace-pre-wrap wrap-anywhere lg:mx-8">{body}</p>
+        <p className="max-w-prose text-base leading-relaxed whitespace-pre-wrap wrap-anywhere lg:mx-8">
+          {bodyRuns(notice).map(({ text, st }, index) => (
+            <span
+              key={index}
+              className={`${st.includes("b") ? "font-bold" : ""} ${st.includes("i") ? "italic" : ""}`}
+              style={{ color: st.find(code => code.startsWith("c_"))?.replace("c_", "#") }}
+            >
+              {text}
+            </span>
+          ))}
+        </p>
       </div>
       <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-muted-foreground tabular-nums lg:hidden">
         <span className="flex items-center gap-1.5">

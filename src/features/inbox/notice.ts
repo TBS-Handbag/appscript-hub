@@ -12,8 +12,21 @@ export const noticeSchema = z.object({
   receivedAt: z.number(),
   title: z.string(),
   body: z.string(),
+  // các đoạn có định dạng của body, theo thứ tự và không đè nhau; mã như text_styles của Zalo bot
+  styles: z.array(z.object({ start: z.number(), len: z.number(), st: z.array(z.string()) })).optional(),
 });
 export type Notice = z.infer<typeof noticeSchema>;
+
+/** Cắt nội dung thành các đoạn cùng định dạng: đậm "b", nghiêng "i", màu "c_db342e". */
+export function bodyRuns({ body, styles = [] }: Pick<Notice, "body" | "styles">) {
+  const runs: { text: string; st: string[] }[] = [];
+  let at = 0;
+  for (const { start, len, st } of styles) {
+    runs.push({ text: body.slice(at, start), st: [] }, { text: body.slice(start, start + len), st });
+    at = start + len;
+  }
+  return [...runs, { text: body.slice(at), st: [] }].filter(({ text }) => text);
+}
 
 export type Step = { status: string; label: string; color: string };
 // Các bước xử lý của từng nguồn. Andon: chữ và màu theo KB_COLS trong Script.html của app Andon.
