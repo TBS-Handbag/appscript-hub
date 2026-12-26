@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadingOverlay } from "../../../components/LoadingOverlay";
 import { Note } from "../../../components/Note";
 import { Button, Input } from "../../../components/ui";
 import { isUnauthorized } from "../../../lib/http";
@@ -43,12 +44,13 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
   const busy = status === "busy" || zalo.starting;
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4 rounded-2xl border border-border bg-card p-6">
+      {busy && <LoadingOverlay label={zalo.starting ? "Đang vào Zalo…" : "Đang đăng nhập…"} />}
       <h2 className="text-xl font-bold tracking-tight">Đăng nhập hộp thông báo</h2>
       {status === "expired" && <Note danger>Mã này sai, đã dùng hoặc hết hạn. Nhắn lại cho bot để lấy mã mới.</Note>}
       {status === "failed" && <Note danger>Không đăng nhập được, kiểm tra mạng rồi thử lại.</Note>}
       {status === "invalid" && <Note danger>Mã đăng nhập gồm 8 ký tự, ví dụ K7M4-P2XQ. Xem lại tin nhắn bot gửi.</Note>}
       {zalo.failed && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc dùng mã từ bot.</Note>}
-      {zalo.waiting && <Note>Đang chờ Zalo. Đăng nhập xong bên trình duyệt thì quay lại đây là tự vào.</Note>}
+      {zalo.waiting && <Note>Chưa đăng nhập xong. Bấm “Mở lại Zalo” để làm tiếp, xong là tự vào.</Note>}
       {zalo.link && (
         <Note>
           Đã vào Zalo{zalo.link.name && <> <strong>{zalo.link.name}</strong></>}. Lần đầu cần thêm mã từ bot, những lần sau chỉ bấm nút Zalo.{" "}

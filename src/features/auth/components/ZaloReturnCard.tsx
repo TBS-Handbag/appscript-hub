@@ -1,9 +1,11 @@
+import { LoadingOverlay } from "../../../components/LoadingOverlay";
 import { Note } from "../../../components/Note";
 import { Button } from "../../../components/ui";
 import type { useZaloLogin } from "../hooks/useZaloLogin";
 
 /** Trình duyệt vừa từ Zalo quay về; phiên đăng nhập nằm bên app đã bấm nút, không phải ở đây. */
 export function ZaloReturnCard({ zalo }: { zalo: ReturnType<typeof useZaloLogin> }) {
+  if (zalo.returned === "busy") return <LoadingOverlay label="Đang đăng nhập…" />;
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4 rounded-2xl border border-border bg-card p-6" aria-live="polite">
       {zalo.returned === "confirm" && (
@@ -15,7 +17,6 @@ export function ZaloReturnCard({ zalo }: { zalo: ReturnType<typeof useZaloLogin>
           <Button secondary onClick={zalo.dismissReturn}>Không phải tôi</Button>
         </>
       )}
-      {zalo.returned === "busy" && <h2 className="text-xl font-bold tracking-tight">Đang đăng nhập…</h2>}
       {zalo.returned === "done" && (
         <>
           <h2 className="text-xl font-bold tracking-tight">Xong phần Zalo</h2>

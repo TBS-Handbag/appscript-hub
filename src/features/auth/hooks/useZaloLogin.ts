@@ -8,6 +8,7 @@ import { clearPending, readPending, readZaloReturn, savePending, zaloUrl } from 
 
 const COLLECT_MS = 3_000;
 const REOPEN_MS = 5 * 60_000;
+const LEAVING_MS = 5_000;
 
 /** Nút "Đăng nhập bằng Zalo". `link` khác null: Zalo xong rồi nhưng chưa biết là nhân viên nào, cần mã từ bot. */
 export function useZaloLogin(onDone: () => void) {
@@ -31,12 +32,14 @@ export function useZaloLogin(onDone: () => void) {
       savePending(next);
       setPending(next);
       window.location.href = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
+      // Giữ vòng tròn chờ tới khi trang Zalo hiện ra. Có hạn, vì bấm Back từ Zalo thì trang này sống lại y nguyên.
+      await new Promise(resolve => setTimeout(resolve, LEAVING_MS));
     },
   });
 
   // Bấm trong app đã cài thì app lấy phiên, dù trên Android trình duyệt cũng thấy lượt này (chung bộ nhớ)
   const collectsHere = pending !== null && (!pending.fromApp || isInstalled());
-  useQuery({
+  const collect = useQuery({
     queryKey: ["zaloCollect", pending?.secret],
     enabled: collectsHere,
     refetchInterval: COLLECT_MS, // chỉ hỏi khi app đang hiện
@@ -85,8 +88,9 @@ export function useZaloLogin(onDone: () => void) {
   function returnStatus() {
     if (!back) return null;
     if (finish.isError) return "failed";
-    if (finish.data) return mine && collectsHere ? null : "done"; // bấm từ trình duyệt này: ở lại đây lấy phiên luôn
-    return mine || confirmed ? "busy" : "confirm";
+    if (finish.data && !(mine && collectsHere)) return "done";
+    if (finish.data && collect.errorUpdateCount > 0) return null; // rớt mạng lúc lấy phiên: về màn đăng nhập, vẫn tự hỏi lại. Không dùng isError: nó tắt mỗi lần hỏi lại, màn hình sẽ nháy
+    return mine || confirmed ? "busy" : "confirm"; // bấm từ trình duyệt này thì chờ luôn tới khi lấy được phiên
   }
 
   return {
