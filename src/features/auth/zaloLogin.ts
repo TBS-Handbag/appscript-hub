@@ -1,76 +1,46 @@
 import { z } from "zod";
 
-// Đăng nhập bằng Zalo (OAuth v4 + PKCE): sang trang Zalo rồi quay về đúng địa chỉ hub kèm ?code&state.
-// Để ở localStorage: trên điện thoại Zalo có thể trả về ở tab khác.
+// Đăng nhập bằng Zalo (OAuth v4 + PKCE). Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài, nên phải mở nó ở trình duyệt,
+// mà trình duyệt có thể không chung bộ nhớ với app (iPhone, app cài bằng trình duyệt khác). Vì vậy server giữ kết quả:
+// app xin một lượt đăng nhập, trình duyệt nộp mã Zalo cho lượt đó, app cầm `secret` tới lấy phiên.
 const PENDING_KEY = "ql-app-zalo-login";
+const PENDING_MS = 15 * 60_000; // bằng LOGIN_MINUTES trên server
 
-const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
-const base64url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const pendingSchema = z.object({ state: z.string().min(1), secret: z.string().min(1), challenge: z.string().min(1), at: z.number() });
+type PendingLogin = z.infer<typeof pendingSchema>;
 
-/** Trang Zalo giấu nút mở app Zalo khi chạy trong app đã cài. Chỉ Android: ở đó app đã cài dùng chung phiên với trình duyệt, iPhone thì không. */
-export const isInstalledOnAndroid = () => /Android/i.test(navigator.userAgent) && window.matchMedia("(display-mode: standalone)").matches;
-
-// Chỉ trình duyệt nhân Chromium có, TypeScript chưa khai
-declare global {
-  interface Navigator { userAgentData?: { brands: { brand: string }[] } }
+/** Lượt đăng nhập app này đang chờ. Để ở localStorage: điện thoại có thể tắt app lúc người dùng đang ở Zalo. */
+export function readPending(): PendingLogin | null {
+  try {
+    const pending = pendingSchema.parse(JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null"));
+    return Date.now() - pending.at < PENDING_MS ? pending : null;
+  } catch {
+    return null;
+  }
+}
+export const savePending = (pending: PendingLogin) => localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+export function clearPending(): void {
+  try { localStorage.removeItem(PENDING_KEY); } catch { /* trình duyệt chặn thì cũng chưa lưu gì */ }
 }
 
-/** App cài bằng trình duyệt khác thì không dùng chung phiên với Chrome, mở Chrome ở đó là vô ích. */
-const isChrome = () => navigator.userAgentData?.brands.some(b => b.brand === "Google Chrome") ?? false;
+export const zaloUrl = (appId: string, redirectUri: string, { state, challenge }: { state: string; challenge: string }) =>
+  `https://oauth.zaloapp.com/v4/permission?${new URLSearchParams({
+    app_id: appId,
+    redirect_uri: redirectUri, // phải khớp Callback URL khai trong app Zalo
+    code_challenge: challenge,
+    state,
+  })}`;
 
 /** Link Android mở `url` bằng app Chrome; không mở được Chrome thì mở `url` ngay tại chỗ. */
 export const chromeIntent = (url: string) =>
   `${url.replace(/^https:/, "intent:")}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
 
-/** true: Zalo mở bên Chrome, trang này vẫn còn đó. */
-export async function goToZalo(appId: string): Promise<boolean> {
-  const state = random();
-  const verifier = random();
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-  localStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier }));
-  const url = `https://oauth.zaloapp.com/v4/permission?${new URLSearchParams({
-    app_id: appId,
-    // Phải khớp Callback URL khai trong app Zalo
-    redirect_uri: window.location.origin + import.meta.env.BASE_URL,
-    code_challenge: base64url(new Uint8Array(digest)),
-    state,
-  })}`;
-  const inChrome = isInstalledOnAndroid() && isChrome();
-  window.location.href = inChrome ? chromeIntent(url) : url;
-  return inChrome;
-}
+export type ZaloReturn = { state: string; code: string };
 
-const pendingSchema = z.object({ state: z.string().min(1), verifier: z.string().min(1) });
-export type ZaloReturn = { code: string; verifier: string };
-
-/** `pending` là chuỗi đã lưu lúc bấm nút. Sai state thì bỏ: có thể là link người khác gửi để nối Zalo của họ vào tài khoản này. */
-export function parseZaloReturn(search: string, pending: string | null): ZaloReturn | null {
+/** Khác null: trang được mở vì Zalo vừa trả về đây. */
+export function readZaloReturn(search: string): ZaloReturn | null {
   const params = new URLSearchParams(search);
+  const state = params.get("state");
   const code = params.get("code");
-  try {
-    const { state, verifier } = pendingSchema.parse(JSON.parse(pending ?? "null"));
-    return code && params.get("state") === state ? { code, verifier } : null;
-  } catch {
-    return null;
-  }
-}
-
-export const isZaloReturn = (search: string) => {
-  const params = new URLSearchParams(search);
-  return params.has("code") && params.has("state");
-};
-
-/** Mã chỉ dùng được một lần nên lấy xong là xoá khỏi thanh địa chỉ và bộ nhớ. */
-export function takeZaloReturn(): ZaloReturn | null {
-  let pending: string | null = null;
-  try {
-    pending = localStorage.getItem(PENDING_KEY);
-    localStorage.removeItem(PENDING_KEY);
-  } catch {
-    // trình duyệt chặn localStorage: coi như không khớp
-  }
-  const back = parseZaloReturn(window.location.search, pending);
-  window.history.replaceState(null, "", `${window.location.pathname}?tab=inbox`);
-  return back;
+  return state && code ? { state, code } : null;
 }

@@ -1,59 +1,106 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { loginWithZalo } from "../api/auth";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { canLogin, isAndroid, isInstalled } from "../../../lib/device";
+import { isUnauthorized } from "../../../lib/http";
+import { collectZaloLogin, finishZaloLogin, startZaloLogin } from "../api/auth";
 import { clearZaloLink, readZaloLink } from "../zaloLink";
-import { goToZalo, isZaloReturn, takeZaloReturn } from "../zaloLogin";
+import { chromeIntent, clearPending, readPending, readZaloReturn, savePending, zaloUrl } from "../zaloLogin";
 
-async function completeLogin() {
-  const back = takeZaloReturn();
-  if (!back) throw new Error("Mã Zalo không khớp lần bấm nút trên máy này");
-  return loginWithZalo(back);
-}
+const COLLECT_MS = 3_000;
+const REOPEN_MS = 5 * 60_000;
 
 /** Nút "Đăng nhập bằng Zalo". `link` khác null: Zalo xong rồi nhưng chưa biết là nhân viên nào, cần mã từ bot. */
 export function useZaloLogin(onDone: () => void) {
-  const [status, setStatus] = useState<"idle" | "busy" | "failed">(() => (isZaloReturn(window.location.search) ? "busy" : "idle"));
+  const [pending, setPending] = useState(readPending);
   const [link, setLink] = useState(readZaloLink);
+  const [expired, setExpired] = useState(false);
+  const [back, setBack] = useState(() => readZaloReturn(window.location.search));
 
-  const finishReturn = useEffectEvent(async () => {
-    try {
-      const done = await completeLogin();
-      setStatus("idle");
-      setLink(readZaloLink());
-      if (done) onDone();
-    } catch {
-      setStatus("failed");
-    }
+  const forgetPending = () => {
+    clearPending();
+    setPending(null);
+  };
+
+  const start = useMutation({
+    onMutate: () => setExpired(false),
+    mutationFn: async (appId: string) => {
+      // Vừa mở thì mở lại đúng lượt đó: người dùng có thể xong ở tab Zalo mở lần trước. Lâu rồi thì xin lượt mới kẻo hết hạn giữa chừng.
+      const open = readPending();
+      const next = open && Date.now() - open.at < REOPEN_MS ? open : { ...(await startZaloLogin()), at: Date.now() };
+      savePending(next);
+      setPending(next);
+      const url = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
+      window.location.href = isAndroid() && isInstalled() ? chromeIntent(url) : url;
+    },
   });
-  // Chạy một lần lúc mở trang; takeZaloReturn xoá mã khỏi địa chỉ nên lần chạy lại của StrictMode không làm gì
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- báo nhầm: state chỉ đổi sau await
-    if (isZaloReturn(window.location.search)) void finishReturn();
-  }, []);
 
-  // Quay lại bằng nút Back thì trình duyệt giữ nguyên trang cũ, nút phải bấm lại được
-  useEffect(() => {
-    const onShow = (event: PageTransitionEvent) => { if (event.persisted) setStatus("idle"); };
-    window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
-  }, []);
+  // App chờ trình duyệt xong việc rồi tới lấy phiên
+  useQuery({
+    queryKey: ["zaloCollect", pending?.secret],
+    enabled: pending !== null && canLogin(),
+    refetchInterval: COLLECT_MS, // chỉ hỏi khi app đang hiện
+    refetchOnWindowFocus: "always",
+    gcTime: 0,
+    queryFn: async () => {
+      if (!pending) return null;
+      try {
+        const result = await collectZaloLogin(pending.secret, () => readPending()?.secret === pending.secret);
+        if (result === "waiting") return null;
+        forgetPending();
+        setLink(readZaloLink());
+        setBack(null); // nộp mã có thể báo lỗi vì rớt mạng dù server đã nhận
+        if (result === "done") onDone();
+      } catch (error) {
+        if (!isUnauthorized(error)) throw error; // mất mạng: lần sau hỏi lại
+        forgetPending();
+        setExpired(true);
+      }
+      return null;
+    },
+  });
 
-  // App đã cài: Zalo xong ở Chrome rồi mới quay lại đây
-  useEffect(() => {
-    const onReturn = () => { if (!document.hidden) setLink(readZaloLink()); };
-    document.addEventListener("visibilitychange", onReturn);
-    return () => document.removeEventListener("visibilitychange", onReturn);
-  }, []);
+  // Trang này được mở vì Zalo trả về. Lượt không phải của máy này thì phải hỏi lại: có thể là link người khác gửi để vào tài khoản của người bấm.
+  const [mine] = useState(() => back !== null && back.state === pending?.state);
+  const [confirmed, setConfirmed] = useState(false);
+  const finish = useQuery({
+    queryKey: ["zaloFinish", back?.state],
+    enabled: back !== null && (mine || confirmed),
+    staleTime: Infinity,
+    queryFn: async () => {
+      if (!back) return false;
+      // Mã chỉ dùng được một lần, bỏ khỏi thanh địa chỉ để tải lại trang không nộp lần nữa
+      window.history.replaceState(null, "", `${window.location.pathname}?tab=inbox`);
+      await finishZaloLogin(back);
+      return true;
+    },
+  });
+
+  function returnStatus() {
+    if (!back) return null;
+    if (finish.isError) return "failed";
+    if (finish.data) return mine && canLogin() ? null : "done"; // app và máy tính: ở lại đây lấy phiên luôn
+    return mine || confirmed ? "busy" : "confirm";
+  }
 
   return {
-    status,
     link,
-    start: (appId: string) => {
-      setStatus("busy");
-      goToZalo(appId).then(left => { if (left) setStatus("idle"); }, () => setStatus("failed"));
-    },
-    cancelLink: () => {
+    waiting: pending !== null,
+    starting: start.isPending,
+    failed: start.isError || expired,
+    start: (appId: string) => start.mutate(appId),
+    /** Bỏ lượt đang chờ và Zalo chưa nối. */
+    reset: () => {
+      forgetPending();
       clearZaloLink();
       setLink(null);
+      setExpired(false);
+    },
+    /** Khác null: hiện ZaloReturnCard thay cho màn đăng nhập. */
+    returned: returnStatus(),
+    confirmReturn: () => setConfirmed(true),
+    dismissReturn: () => {
+      window.history.replaceState(null, "", window.location.pathname);
+      setBack(null);
     },
   };
 }

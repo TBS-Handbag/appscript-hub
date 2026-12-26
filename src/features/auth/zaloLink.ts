@@ -4,7 +4,7 @@ import { z } from "zod";
 export const zaloLinkSchema = z.object({ link: z.string(), name: z.string().catch("") });
 export type ZaloLink = z.infer<typeof zaloLinkSchema>;
 
-// localStorage: Zalo trả về ở Chrome nhưng mã bot có thể được nhập trong app đã cài.
+// localStorage: điện thoại có thể tắt app lúc người dùng sang Zalo lấy mã bot.
 // Quá 60 phút thì server cũng không nhận nữa (LINK_MINUTES), bỏ đi để người dùng máy sau không thấy.
 const ZALO_LINK_KEY = "ql-app-zalo-link";
 const ZALO_LINK_MS = 60 * 60_000;

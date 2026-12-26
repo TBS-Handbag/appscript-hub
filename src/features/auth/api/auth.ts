@@ -17,6 +17,8 @@ export type Me = z.infer<typeof meSchema>;
 /** Server cũ chưa trả zaloAppId thì nút Zalo không hiện. */
 const loginInfoSchema = z.object({ botName: z.string().nullable(), zaloAppId: z.string().nullish() });
 const sessionSchema = z.union([z.object({ token: z.string() }), zaloLinkSchema]);
+const zaloStartSchema = z.object({ state: z.string(), secret: z.string(), challenge: z.string() });
+const waitingSchema = z.object({ waiting: z.literal(true) });
 
 export async function fetchMe(): Promise<Me> {
   const { data } = await http.get<unknown>("/me");
@@ -30,27 +32,32 @@ export async function fetchLoginInfo() {
   return loginInfoSchema.parse(data);
 }
 
-async function openSession(body: object) {
-  // 25 giây: server còn phải hỏi Zalo hai lần, mỗi lần tối đa 10 giây
-  const { data } = await http.post<unknown>("/me/session", body, { timeout: 25_000 });
-  return sessionSchema.parse(data);
-}
-
 export async function login(code: string, link?: string): Promise<void> {
-  const session = await openSession({ token: code, link });
-  if ("token" in session) setToken(session.token);
+  const { data } = await http.post<unknown>("/me/session", { token: code, link });
+  setToken(z.object({ token: z.string() }).parse(data).token);
 }
 
-/** true: đã đăng nhập; false: cần mã của bot, xem readZaloLink. */
-export async function loginWithZalo({ code, verifier }: ZaloReturn): Promise<boolean> {
-  const session = await openSession({ zaloCode: code, zaloVerifier: verifier });
+export async function startZaloLogin() {
+  const { data } = await http.post<unknown>("/me/session/zalo");
+  return zaloStartSchema.parse(data);
+}
+
+/** Trình duyệt nộp mã Zalo. 25 giây: server còn phải hỏi Zalo hai lần, mỗi lần tối đa 10 giây. */
+export const finishZaloLogin = (back: ZaloReturn) => http.put("/me/session/zalo", back, { timeout: 25_000 });
+
+/** `stillWanted` false: trong lúc chờ đã đăng nhập cách khác, bỏ kết quả. needsCode: Zalo xong nhưng cần mã của bot, xem readZaloLink. */
+export async function collectZaloLogin(secret: string, stillWanted: () => boolean): Promise<"waiting" | "done" | "needsCode"> {
+  // 5 giây: request gửi đúng lúc chuyển app có thể treo, đừng để người vừa quay lại phải chờ nó
+  const { data } = await http.post<unknown>("/me/session", { zaloSecret: secret }, { timeout: 5_000 });
+  if (!stillWanted() || waitingSchema.safeParse(data).success) return "waiting";
+  const session = sessionSchema.parse(data);
   if ("token" in session) {
     clearZaloLink();
     setToken(session.token);
-    return true;
+    return "done";
   }
   saveZaloLink(session);
-  return false;
+  return "needsCode";
 }
 
 /** Luôn xoá phiên trên máy, kể cả khi mất mạng: máy có thể dùng chung. false: server chưa nhận được yêu cầu. */

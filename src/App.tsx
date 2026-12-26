@@ -6,11 +6,13 @@ import { AppNav } from "./components/AppNav";
 import { SnackbarProvider } from "./components/Snackbar";
 import { SHEET_EDIT_URL } from "./features/apps/api/sheet";
 import { useApps } from "./features/apps/hooks/useApps";
+import { InstallCard } from "./features/auth/components/InstallCard";
 import { LoginCard } from "./features/auth/components/LoginCard";
 import { PendingCard } from "./features/auth/components/PendingCard";
+import { ZaloReturnCard } from "./features/auth/components/ZaloReturnCard";
 import { useZaloLogin } from "./features/auth/hooks/useZaloLogin";
 import { loginToken } from "./features/auth/loginToken";
-import { isZaloReturn } from "./features/auth/zaloLogin";
+import { readZaloReturn } from "./features/auth/zaloLogin";
 import { FilterMenu } from "./features/inbox/components/InboxFilters";
 import { InboxSkeleton } from "./features/inbox/components/InboxSkeleton";
 import { NoticeDetail } from "./features/inbox/components/NoticeDetail";
@@ -19,6 +21,7 @@ import { DONE_FILTER, type Notice } from "./features/inbox/notice";
 import { useNow } from "./hooks/useNow";
 import { useScrollTop } from "./hooks/useScrollTop";
 import { useWide } from "./hooks/useWide";
+import { canLogin } from "./lib/device";
 import { todayLabel } from "./lib/format";
 import { queryClient } from "./lib/queryClient";
 import { tabTitles, type Tab } from "./lib/tabs";
@@ -37,7 +40,7 @@ function Hub() {
   // State giao diện giữ ở đây để đổi tab rồi quay lại không mất bộ lọc.
   const [linkToken, setLinkToken] = useState(() => loginToken(window.location.search));
   // Link trong tin bot gửi (INBOX_URL trên server) có ?tab=inbox để mở thẳng hộp thư.
-  const [tab, setTab] = useState<Tab>(() => linkToken || isZaloReturn(window.location.search) || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
+  const [tab, setTab] = useState<Tab>(() => linkToken || readZaloReturn(window.location.search) || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [filter, setFilter] = useState<string | null>(null);
   // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
   const app = filter === DONE_FILTER || sources.some(s => s.id === filter) ? filter : null;
@@ -98,7 +101,7 @@ function Hub() {
   const zaloLogin = useZaloLogin(loggedIn);
   const zalo = {
     ...zaloLogin,
-    // Bỏ mã hết hạn trong link: đăng nhập xong ở Chrome rồi quay lại thì trang này không bị kẹt ở màn đăng nhập
+    // Bỏ mã hết hạn trong link: Zalo xong thì trang này không bị kẹt ở màn đăng nhập
     start: (appId: string) => {
       setLinkToken(null);
       zaloLogin.start(appId);
@@ -107,7 +110,7 @@ function Hub() {
 
   const inbox = tab === "inbox";
   const gutter = tab === "apps" ? "max-lg:apps-gutter lg:px-8" : "max-lg:inbox-gutter lg:px-8";
-  const needsLogin = signedOut || linkToken !== null;
+  const needsLogin = signedOut || (linkToken !== null && canLogin()) || zalo.returned !== null;
   const active = !needsLogin && (!me || me.status === "active");
   // Hộp thư trên PC là khung cột cao hết màn hình, cột danh sách có tiêu đề riêng nên bỏ header chung
   const columns = inbox && active;
@@ -123,6 +126,8 @@ function Hub() {
 
   function renderPage() {
     if (tab === "apps") return <AppsPage {...apps} />;
+    if (zalo.returned) return <ZaloReturnCard zalo={zalo} />;
+    if (needsLogin && !canLogin()) return <InstallCard />;
     if (needsLogin) return <LoginCard linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />;
     if (tab === "settings") return <SettingsPage me={me} onSignedOut={sessionChanged} />; // chưa được duyệt vẫn mở được để còn đăng xuất
     if (me && me.status !== "active") return <PendingCard me={me} refresh={refresh} />;

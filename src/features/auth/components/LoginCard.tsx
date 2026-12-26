@@ -6,10 +6,9 @@ import { login } from "../api/auth";
 import { useLoginInfo } from "../hooks/useLoginInfo";
 import type { useZaloLogin } from "../hooks/useZaloLogin";
 import { loginToken } from "../loginToken";
-import { isInstalledOnAndroid } from "../zaloLogin";
 
 // Có token trong link thì vẫn phải bấm nút: Zalo tự mở link để tạo xem trước, và người dùng còn kịp chuyển sang Chrome/Safari.
-// App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
+// Điện thoại chưa cài app thì không tới được đây, xem InstallCard. App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
 export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: string | null; signedIn: boolean; zalo: ReturnType<typeof useZaloLogin>; onDone: () => void }) {
   const [status, setStatus] = useState<"idle" | "busy" | "expired" | "failed" | "invalid">("idle");
   const [pasted, setPasted] = useState("");
@@ -25,7 +24,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
     setStatus("busy");
     try {
       await login(token, zalo.link?.link);
-      zalo.cancelLink(); // dùng xong phải bỏ, không thì đăng xuất rồi người khác nhập mã sẽ bị nối vào Zalo này
+      zalo.reset(); // dùng xong phải bỏ, không thì đăng xuất rồi người khác nhập mã sẽ bị nối vào Zalo này
       onDone();
     } catch (e) {
       const expired = isUnauthorized(e);
@@ -35,18 +34,25 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
     }
   };
 
-  const busy = status === "busy" || zalo.status === "busy";
+  const zaloLabel = getZaloLabel();
+  function getZaloLabel() {
+    if (zalo.starting) return "Đang vào Zalo…";
+    return zalo.waiting ? "Mở lại Zalo" : "Đăng nhập bằng Zalo";
+  }
+
+  const busy = status === "busy" || zalo.starting;
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4 rounded-2xl border border-border bg-card p-6">
       <h2 className="text-xl font-bold tracking-tight">Đăng nhập hộp thông báo</h2>
       {status === "expired" && <Note danger>Mã này sai, đã dùng hoặc hết hạn. Nhắn lại cho bot để lấy mã mới.</Note>}
       {status === "failed" && <Note danger>Không đăng nhập được, kiểm tra mạng rồi thử lại.</Note>}
       {status === "invalid" && <Note danger>Mã đăng nhập gồm 8 ký tự, ví dụ K7M4-P2XQ. Xem lại tin nhắn bot gửi.</Note>}
-      {zalo.status === "failed" && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc dùng mã từ bot.</Note>}
+      {zalo.failed && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc dùng mã từ bot.</Note>}
+      {zalo.waiting && <Note>Đang chờ Zalo. Đăng nhập xong bên trình duyệt thì quay lại đây, app sẽ tự vào.</Note>}
       {zalo.link && (
         <Note>
           Đã vào Zalo{zalo.link.name && <> <strong>{zalo.link.name}</strong></>}. Lần đầu cần thêm mã từ bot, những lần sau chỉ bấm nút Zalo.{" "}
-          <button type="button" className="cursor-pointer font-semibold underline" onClick={zalo.cancelLink}>Không phải tôi</button>
+          <button type="button" className="cursor-pointer font-semibold underline" onClick={zalo.reset}>Không phải tôi</button>
         </Note>
       )}
       {linkToken && status !== "expired" ? (
@@ -60,12 +66,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
         <>
           {zaloAppId && !zalo.link && (
             <>
-              <Button disabled={busy} onClick={() => zalo.start(zaloAppId)}>{zalo.status === "busy" ? "Đang vào Zalo…" : "Đăng nhập bằng Zalo"}</Button>
-              {isInstalledOnAndroid() && (
-                <p className="text-sm text-muted-foreground">
-                  Muốn vào bằng app Zalo, khỏi gõ mật khẩu: mở <strong className="break-all select-all">{window.location.host + import.meta.env.BASE_URL}</strong> bằng Chrome (hoặc trình duyệt đã dùng để cài app này), đăng nhập ở đó rồi quay lại đây.
-                </p>
-              )}
+              <Button disabled={busy} onClick={() => zalo.start(zaloAppId)}>{zaloLabel}</Button>
               <p className="text-center text-sm text-muted-foreground">hoặc dùng mã từ bot</p>
             </>
           )}
