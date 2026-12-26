@@ -3,19 +3,25 @@ import { LoadingOverlay } from "../../../components/LoadingOverlay";
 import { Note } from "../../../components/Note";
 import { Button, Input } from "../../../components/ui";
 import { isUnauthorized } from "../../../lib/http";
+import { isInstalled } from "../../../lib/device";
 import { login } from "../api/auth";
+import { useBotLogin } from "../hooks/useBotLogin";
 import { useLoginInfo } from "../hooks/useLoginInfo";
 import type { useZaloLogin } from "../hooks/useZaloLogin";
 import { loginToken } from "../loginToken";
 
 // Có token trong link thì vẫn phải bấm nút: Zalo tự mở link để tạo xem trước, và người dùng còn kịp chuyển sang Chrome/Safari.
-// App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
 export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: string | null; signedIn: boolean; zalo: ReturnType<typeof useZaloLogin>; onDone: () => void }) {
   const [status, setStatus] = useState<"idle" | "busy" | "expired" | "failed" | "invalid">("idle");
   const [pasted, setPasted] = useState("");
   const info = useLoginInfo();
   const botName = info?.botName;
-  const zaloAppId = info?.zaloAppId;
+  const zaloAppId = isInstalled() ? null : info?.zaloAppId; // xem zaloLogin.ts
+  const confirmLink = linkToken !== null && status !== "expired";
+  const number = useBotLogin(!confirmLink, () => {
+    zalo.reset();
+    onDone();
+  });
 
   const submit = async (token: string | null) => {
     if (!token) {
@@ -49,18 +55,18 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
       {status === "expired" && <Note danger>Mã này sai, đã dùng hoặc hết hạn. Nhắn lại cho bot để lấy mã mới.</Note>}
       {status === "failed" && <Note danger>Không đăng nhập được, kiểm tra mạng rồi thử lại.</Note>}
       {status === "invalid" && <Note danger>Mã đăng nhập gồm 8 ký tự, ví dụ K7M4-P2XQ. Xem lại tin nhắn bot gửi.</Note>}
-      {zalo.failed && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc dùng mã từ bot.</Note>}
-      {zalo.waiting && <Note>Chưa đăng nhập xong. Bấm “Mở lại Zalo” để làm tiếp, xong là tự vào.</Note>}
+      {zaloAppId && zalo.failed && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc nhắn số cho bot.</Note>}
+      {zaloAppId && zalo.waiting && <Note>Chưa đăng nhập xong. Bấm “Mở lại Zalo” để làm tiếp, xong là tự vào.</Note>}
       {zalo.link && (
         <Note>
-          Đã vào Zalo{zalo.link.name && <> <strong>{zalo.link.name}</strong></>}. Lần đầu cần thêm mã từ bot, những lần sau chỉ bấm nút Zalo.{" "}
+          Đã vào Zalo{zalo.link.name && <> <strong>{zalo.link.name}</strong></>}. Lần đầu cần nhắn thêm số dưới đây cho bot, những lần sau chỉ bấm nút Zalo.{" "}
           <button type="button" className="cursor-pointer font-semibold underline" onClick={zalo.reset}>Không phải tôi</button>
         </Note>
       )}
-      {linkToken && status !== "expired" ? (
+      {confirmLink ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Mã chỉ dùng được một lần. Nếu đã cài Hộp thông báo ra màn hình chính thì đừng bấm ở đây, hãy mở app đó rồi nhập mã trong tin nhắn.
+            Mã chỉ dùng được một lần. Nếu đã cài Hộp thông báo ra màn hình chính thì đừng bấm ở đây, hãy mở app đó để đăng nhập.
           </p>
           <Button disabled={busy} onClick={() => void submit(linkToken)}>{busy ? "Đang đăng nhập…" : "Đăng nhập ở đây"}</Button>
         </>
@@ -69,27 +75,34 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
           {zaloAppId && !zalo.link && (
             <>
               <Button disabled={busy} onClick={() => zalo.start(zaloAppId)}>{zaloLabel}</Button>
-              <p className="text-center text-sm text-muted-foreground">hoặc dùng mã từ bot</p>
+              <p className="text-center text-sm text-muted-foreground">hoặc nhắn số cho bot</p>
             </>
           )}
           <ol className="grid list-decimal gap-2 pl-5 text-sm">
             <li>Mở Zalo, vào chat riêng với bot đang gửi thông báo cho bạn.{botName && <> Chưa có bot nào thì tìm <strong>{botName}</strong>.</>}</li>
-            <li>Nhắn <strong>đăng nhập</strong>.</li>
-            <li>Nhập mã 8 ký tự bot gửi lại vào đây.</li>
+            <li>Nhắn cho bot số này:</li>
           </ol>
-          <form
-            className="grid gap-3"
-            onSubmit={event => {
-              event.preventDefault();
-              void submit(loginToken(pasted));
-            }}
-          >
-            <label className="text-sm font-medium">
-              Mã đăng nhập
-              <Input value={pasted} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="Ví dụ: K7M4-P2XQ" onChange={e => setPasted(e.target.value)} />
-            </label>
-            <Button type="submit" secondary={!!zaloAppId && !zalo.link && !pasted.trim()} disabled={busy || !pasted.trim()}>{status === "busy" ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
-          </form>
+          {number.failed && !number.code
+            ? <Note danger>Chưa lấy được số, kiểm tra mạng. Có mạng là số tự hiện.</Note>
+            : <p className="rounded-xl bg-muted py-4 text-center text-4xl font-bold tracking-wider tabular-nums">{number.code ? `${number.code.slice(0, 3)} ${number.code.slice(3)}` : "…"}</p>}
+          <p className="text-center text-sm">Nhắn xong quay lại đây là tự vào.</p>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-muted-foreground">Cách khác: nhập mã bot gửi</summary>
+            <p className="mt-3">Nhắn <strong>đăng nhập</strong> cho bot, rồi nhập mã 8 ký tự bot gửi lại.</p>
+            <form
+              className="mt-3 grid gap-3"
+              onSubmit={event => {
+                event.preventDefault();
+                void submit(loginToken(pasted));
+              }}
+            >
+              <label className="text-sm font-medium">
+                Mã đăng nhập
+                <Input value={pasted} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="Ví dụ: K7M4-P2XQ" onChange={e => setPasted(e.target.value)} />
+              </label>
+              <Button type="submit" secondary disabled={busy || !pasted.trim()}>{status === "busy" ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
+            </form>
+          </details>
         </>
       )}
     </div>

@@ -20,7 +20,7 @@ export function ZaloReturnCard({ zalo }: { zalo: ReturnType<typeof useZaloLogin>
       {zalo.returned === "done" && (
         <>
           <h2 className="text-xl font-bold tracking-tight">Xong phần Zalo</h2>
-          <p className="text-sm">Quay lại <strong>Hộp thông báo</strong> ở nơi bạn vừa bấm đăng nhập (app trên màn hình chính hoặc trình duyệt) để vào tiếp. Trang này đóng được rồi.</p>
+          <p className="text-sm">Quay lại <strong>Hộp thông báo</strong> ở trình duyệt bạn vừa bấm đăng nhập để vào tiếp. Trang này đóng được rồi.</p>
         </>
       )}
       {zalo.returned === "failed" && (

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { isInstalled } from "../../../lib/device";
 import { isUnauthorized } from "../../../lib/http";
 import { collectZaloLogin, finishZaloLogin, startZaloLogin } from "../api/auth";
 import { clearZaloLink, readZaloLink } from "../zaloLink";
@@ -28,20 +27,17 @@ export function useZaloLogin(onDone: () => void) {
       // Vừa mở thì mở lại đúng lượt đó: người dùng có thể xong ở tab Zalo mở lần trước. Lâu rồi thì xin lượt mới kẻo hết hạn giữa chừng.
       const open = readPending();
       const login = open && Date.now() - open.at < REOPEN_MS ? open : { ...(await startZaloLogin()), at: Date.now() };
-      const next = { ...login, fromApp: isInstalled() };
-      savePending(next);
-      setPending(next);
-      window.location.href = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
+      savePending(login);
+      setPending(login);
+      window.location.href = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, login);
       // Giữ vòng tròn chờ tới khi trang Zalo hiện ra. Có hạn, vì bấm Back từ Zalo thì trang này sống lại y nguyên.
       await new Promise(resolve => setTimeout(resolve, LEAVING_MS));
     },
   });
 
-  // Bấm trong app đã cài thì app lấy phiên, dù trên Android trình duyệt cũng thấy lượt này (chung bộ nhớ)
-  const collectsHere = pending !== null && (!pending.fromApp || isInstalled());
   const collect = useQuery({
     queryKey: ["zaloCollect", pending?.secret],
-    enabled: collectsHere,
+    enabled: pending !== null,
     refetchInterval: COLLECT_MS, // chỉ hỏi khi app đang hiện
     refetchOnWindowFocus: "always",
     gcTime: 0,
@@ -88,14 +84,14 @@ export function useZaloLogin(onDone: () => void) {
   function returnStatus() {
     if (!back) return null;
     if (finish.isError) return "failed";
-    if (finish.data && !(mine && collectsHere)) return "done";
+    if (finish.data && !(mine && pending)) return "done";
     if (finish.data && collect.errorUpdateCount > 0) return null; // rớt mạng lúc lấy phiên: về màn đăng nhập, vẫn tự hỏi lại. Không dùng isError: nó tắt mỗi lần hỏi lại, màn hình sẽ nháy
     return mine || confirmed ? "busy" : "confirm"; // bấm từ trình duyệt này thì chờ luôn tới khi lấy được phiên
   }
 
   return {
     link,
-    waiting: collectsHere,
+    waiting: pending !== null,
     starting: start.isPending,
     failed: start.isError || expired,
     start: (appId: string) => start.mutate(appId),

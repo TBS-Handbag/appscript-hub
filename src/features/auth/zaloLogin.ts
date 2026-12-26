@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-// Đăng nhập bằng Zalo (OAuth v4 + PKCE). Trang Zalo giấu nút mở app Zalo khi thấy display-mode là standalone. App Android vẫn giữ trang đó
-// trong cửa sổ của mình, nên manifest.json phải có display_override fullscreen: bỏ dòng đó là người dùng chỉ còn ô mật khẩu.
-// Trang Zalo cũng có thể xong ở trình duyệt không chung bộ nhớ với app (iPhone, app cài bằng trình duyệt khác). Vì vậy server giữ kết quả:
-// app xin một lượt đăng nhập, trình duyệt nộp mã Zalo cho lượt đó, app cầm `secret` tới lấy phiên.
+// Đăng nhập bằng Zalo (OAuth v4 + PKCE). Chỉ dùng trong trình duyệt: ở app đã cài, trang Zalo giấu nút mở app Zalo (display-mode standalone),
+// mà cho chạy fullscreen để hiện nút thì app Zalo lại trả về Chrome và app văng ra ngoài. App đã cài dùng botLogin.ts.
+// Zalo có thể trả về một trình duyệt khác, nên server giữ kết quả: nơi bấm nút xin một lượt đăng nhập, trình duyệt nộp mã Zalo cho lượt đó,
+// nơi bấm nút cầm `secret` tới lấy phiên.
 const PENDING_KEY = "ql-app-zalo-login";
 const PENDING_MS = 15 * 60_000; // bằng LOGIN_MINUTES trên server
 
-const pendingSchema = z.object({ state: z.string().min(1), secret: z.string().min(1), challenge: z.string().min(1), at: z.number(), fromApp: z.boolean() });
+const pendingSchema = z.object({ state: z.string().min(1), secret: z.string().min(1), challenge: z.string().min(1), at: z.number() });
 type PendingLogin = z.infer<typeof pendingSchema>;
 
 /** Lượt đăng nhập app này đang chờ. Để ở localStorage: điện thoại có thể tắt app lúc người dùng đang ở Zalo. */
