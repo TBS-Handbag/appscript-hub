@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Thử mở Zalo</title>
+<style>body{font:18px sans-serif;margin:16px;display:grid;gap:12px}a,button{padding:16px;border:0;border-radius:12px;background:#0068ff;color:#fff;text-align:left;text-decoration:none;font:bold 18px sans-serif}</style>
+<p>Bấm từng nút. Nhớ số nào mở được app Zalo và nó hiện gì.</p>
+<a href="zalo://">Nút 1</a>
+<a href="zalo://zaloapp.com">Nút 2</a>
+<a href="intent://zalo.me/#Intent;scheme=https;package=com.zing.zalo;end">Nút 3</a>
+<a href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.zing.zalo;end">Nút 4</a>
+<a href="zalo://zaloapp.com/qr/">Nút 5</a>
+<a href="zalo://zaloapp.com/qr/link/">Nút 6</a>
+<a href="zalo://qr/">Nút 7</a>
+<a href="zalo://login/">Nút 8</a>
+<a href="zalo://login/?browser=chrome">Nút 9</a>
+<button onclick="navigator.share({ text: '123456' }).catch(() => {})">Nút 10: chia sẻ số 123456, chọn Zalo rồi chọn bot</button>
+</html>
