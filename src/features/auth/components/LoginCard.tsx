@@ -17,7 +17,6 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
   const [pasted, setPasted] = useState("");
   const { openSnackbar } = useSnackbar();
   const info = useLoginInfo();
-  const botName = info?.botName;
   const zaloAppId = isInstalled() ? null : info?.zaloAppId; // xem zaloLogin.ts
   const confirmLink = linkToken !== null && status !== "expired";
   const number = useBotLogin(!confirmLink, () => {
@@ -86,7 +85,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
             </>
           )}
           <ol className="grid list-decimal gap-2 pl-5 text-sm">
-            <li>Mở Zalo, vào chat riêng với bot đang gửi thông báo cho bạn.{botName && <> Chưa có bot nào thì tìm <strong>{botName}</strong>.</>}</li>
+            <li>Mở Zalo, vào chat riêng với bot đang gửi thông báo cho bạn. Chưa có bot nào thì hỏi quản trị viên.</li>
             <li>Nhắn cho bot số này:</li>
           </ol>
           {number.failed && !number.code

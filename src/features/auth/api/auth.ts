@@ -16,7 +16,7 @@ const meSchema = z.object({
 export type Me = z.infer<typeof meSchema>;
 
 /** Server cũ chưa trả zaloAppId thì nút Zalo không hiện. */
-const loginInfoSchema = z.object({ botName: z.string().nullable(), zaloAppId: z.string().nullish() });
+const loginInfoSchema = z.object({ zaloAppId: z.string().nullish() });
 const sessionSchema = z.union([z.object({ token: z.string() }), zaloLinkSchema]);
 const zaloStartSchema = z.object({ state: z.string(), secret: z.string(), challenge: z.string() });
 const waitingSchema = z.object({ waiting: z.literal(true) });
