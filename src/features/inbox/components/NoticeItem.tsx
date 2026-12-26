@@ -1,6 +1,6 @@
 import { memo } from "react";
-import { sourceColors } from "../sourceColors";
-import type { Notice, Source } from "../notice";
+import { sourceColors, stepColors } from "../sourceColors";
+import { stepOf, type Notice, type Source } from "../notice";
 import { AppIcon } from "../../../components/AppIcon";
 
 // memo: `time` là chuỗi đã format nên nhịp 30s chỉ render lại mục có chữ thời gian đổi.
@@ -11,6 +11,7 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
   current: boolean;
   onOpen: (notice: Notice, button: HTMLButtonElement) => void;
 }) {
+  const step = stepOf(n);
   return (
     <button
       type="button"
@@ -26,6 +27,7 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
         </span>
         <span className="text-lg leading-snug font-semibold wrap-anywhere lg:line-clamp-2 lg:text-sm">{n.title}</span>
         {n.body && <span className="truncate text-base text-muted-foreground lg:text-sm">{n.body}</span>}
+        {step && <span className="mt-1 justify-self-start rounded-full px-2.5 py-0.5 text-sm font-semibold lg:text-xs" style={stepColors(step)}>{step.label}</span>}
       </span>
     </button>
   );

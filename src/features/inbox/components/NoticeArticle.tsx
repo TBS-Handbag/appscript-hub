@@ -2,21 +2,23 @@ import type { ReactNode } from "react";
 import { Clock, ExternalLink } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
 import { dayLabel, timeLabel } from "../../../lib/format";
-import type { Notice, Source } from "../notice";
+import { stepColors } from "../sourceColors";
+import { stepOf, type Notice, type Source } from "../notice";
 
 // Dưới lg là thẻ trong dialog; từ lg phủ kín khung đọc, dòng đầu thành thanh công cụ dính trên cùng.
 export function NoticeArticle({ notice, source, now, action }: { notice: Notice; source: Source; now: number; action?: ReactNode }) {
   const { id, done, title, body, receivedAt } = notice;
   const day = dayLabel(receivedAt, now);
   const time = timeLabel(receivedAt);
+  const step = stepOf(notice);
   return (
     <article className="rounded-2xl border border-border bg-card lg:rounded-none lg:border-0">
       <div className="p-4 lg:p-0 lg:pb-10">
         <div className="flex min-w-0 items-center gap-2 border-border lg:sticky lg:top-0 lg:min-h-15 lg:gap-3 lg:border-b lg:bg-card lg:px-8 lg:py-2">
           <AppIcon id={source.id} className="size-10 lg:size-8" />
           <span className="min-w-0 flex-1 text-base font-bold wrap-anywhere">{source.name}</span>
-          <span className={`flex-none rounded-full px-3 py-1 text-sm font-semibold lg:text-xs ${done ? "bg-success/15 text-success" : "bg-accent text-accent-foreground"}`}>
-            {done ? "Đã xử lý" : "Chưa xử lý"}
+          <span className={`flex-none rounded-full px-3 py-1 text-sm font-semibold lg:text-xs ${done ? "bg-success/15 text-success" : "bg-accent text-accent-foreground"}`} style={step && stepColors(step)}>
+            {done ? "Đã xử lý" : step?.label ?? "Chưa xử lý"}
           </span>
           {action}
         </div>
