@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { canLogin, isAndroid, isInstalled } from "../../../lib/device";
+import { isAndroid, isInstalled } from "../../../lib/device";
 import { isUnauthorized } from "../../../lib/http";
 import { collectZaloLogin, finishZaloLogin, startZaloLogin } from "../api/auth";
 import { clearZaloLink, readZaloLink } from "../zaloLink";
@@ -26,7 +26,8 @@ export function useZaloLogin(onDone: () => void) {
     mutationFn: async (appId: string) => {
       // Vừa mở thì mở lại đúng lượt đó: người dùng có thể xong ở tab Zalo mở lần trước. Lâu rồi thì xin lượt mới kẻo hết hạn giữa chừng.
       const open = readPending();
-      const next = open && Date.now() - open.at < REOPEN_MS ? open : { ...(await startZaloLogin()), at: Date.now() };
+      const login = open && Date.now() - open.at < REOPEN_MS ? open : { ...(await startZaloLogin()), at: Date.now() };
+      const next = { ...login, fromApp: isInstalled() };
       savePending(next);
       setPending(next);
       const url = zaloUrl(appId, window.location.origin + import.meta.env.BASE_URL, next);
@@ -34,15 +35,22 @@ export function useZaloLogin(onDone: () => void) {
     },
   });
 
-  // App chờ trình duyệt xong việc rồi tới lấy phiên
+  // Bấm trong app đã cài thì app lấy phiên, dù trên Android trình duyệt cũng thấy lượt này (chung bộ nhớ)
+  const collectsHere = pending !== null && (!pending.fromApp || isInstalled());
   useQuery({
     queryKey: ["zaloCollect", pending?.secret],
-    enabled: pending !== null && canLogin(),
+    enabled: collectsHere,
     refetchInterval: COLLECT_MS, // chỉ hỏi khi app đang hiện
     refetchOnWindowFocus: "always",
     gcTime: 0,
     queryFn: async () => {
       if (!pending) return null;
+      // Nơi khác chung bộ nhớ đã lấy phiên, hoặc lượt đã hết hạn: thôi hỏi, vì mỗi lần hỏi là server tạo thêm phiên
+      if (readPending()?.secret !== pending.secret) {
+        setPending(null);
+        setLink(readZaloLink());
+        return null;
+      }
       try {
         const result = await collectZaloLogin(pending.secret, () => readPending()?.secret === pending.secret);
         if (result === "waiting") return null;
@@ -78,13 +86,13 @@ export function useZaloLogin(onDone: () => void) {
   function returnStatus() {
     if (!back) return null;
     if (finish.isError) return "failed";
-    if (finish.data) return mine && canLogin() ? null : "done"; // app và máy tính: ở lại đây lấy phiên luôn
+    if (finish.data) return mine && collectsHere ? null : "done"; // bấm từ trình duyệt này: ở lại đây lấy phiên luôn
     return mine || confirmed ? "busy" : "confirm";
   }
 
   return {
     link,
-    waiting: pending !== null,
+    waiting: collectsHere,
     starting: start.isPending,
     failed: start.isError || expired,
     start: (appId: string) => start.mutate(appId),

@@ -6,7 +6,7 @@ import { z } from "zod";
 const PENDING_KEY = "ql-app-zalo-login";
 const PENDING_MS = 15 * 60_000; // bằng LOGIN_MINUTES trên server
 
-const pendingSchema = z.object({ state: z.string().min(1), secret: z.string().min(1), challenge: z.string().min(1), at: z.number() });
+const pendingSchema = z.object({ state: z.string().min(1), secret: z.string().min(1), challenge: z.string().min(1), at: z.number(), fromApp: z.boolean() });
 type PendingLogin = z.infer<typeof pendingSchema>;
 
 /** Lượt đăng nhập app này đang chờ. Để ở localStorage: điện thoại có thể tắt app lúc người dùng đang ở Zalo. */

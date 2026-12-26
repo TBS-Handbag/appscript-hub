@@ -8,7 +8,7 @@ const store = fakeLocalStorage();
 test("lượt đăng nhập đang chờ còn dùng được trong 15 phút", () => {
   mock.timers.enable({ apis: ["Date"], now: 0 });
   assert.equal(readPending(), null);
-  savePending({ state: "s", secret: "x", challenge: "c", at: Date.now() });
+  savePending({ state: "s", secret: "x", challenge: "c", at: Date.now(), fromApp: false });
   mock.timers.tick(14 * 60_000);
   assert.equal(readPending()?.secret, "x");
   mock.timers.tick(60_000);

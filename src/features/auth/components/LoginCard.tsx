@@ -8,7 +8,7 @@ import type { useZaloLogin } from "../hooks/useZaloLogin";
 import { loginToken } from "../loginToken";
 
 // Có token trong link thì vẫn phải bấm nút: Zalo tự mở link để tạo xem trước, và người dùng còn kịp chuyển sang Chrome/Safari.
-// Điện thoại chưa cài app thì không tới được đây, xem InstallCard. App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
+// App cài trên iPhone không nhận được link bot gửi (link mở bằng Safari, bộ nhớ riêng), nên có ô để nhập mã.
 export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: string | null; signedIn: boolean; zalo: ReturnType<typeof useZaloLogin>; onDone: () => void }) {
   const [status, setStatus] = useState<"idle" | "busy" | "expired" | "failed" | "invalid">("idle");
   const [pasted, setPasted] = useState("");
@@ -48,7 +48,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
       {status === "failed" && <Note danger>Không đăng nhập được, kiểm tra mạng rồi thử lại.</Note>}
       {status === "invalid" && <Note danger>Mã đăng nhập gồm 8 ký tự, ví dụ K7M4-P2XQ. Xem lại tin nhắn bot gửi.</Note>}
       {zalo.failed && <Note danger>Chưa đăng nhập được bằng Zalo. Bấm thử lại, hoặc dùng mã từ bot.</Note>}
-      {zalo.waiting && <Note>Đang chờ Zalo. Đăng nhập xong bên trình duyệt thì quay lại đây, app sẽ tự vào.</Note>}
+      {zalo.waiting && <Note>Đang chờ Zalo. Đăng nhập xong bên trình duyệt thì quay lại đây là tự vào.</Note>}
       {zalo.link && (
         <Note>
           Đã vào Zalo{zalo.link.name && <> <strong>{zalo.link.name}</strong></>}. Lần đầu cần thêm mã từ bot, những lần sau chỉ bấm nút Zalo.{" "}
