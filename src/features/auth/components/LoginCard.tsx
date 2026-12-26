@@ -4,7 +4,7 @@ import { Note } from "../../../components/Note";
 import { useSnackbar } from "../../../components/Snackbar";
 import { Button, Input } from "../../../components/ui";
 import { isUnauthorized } from "../../../lib/http";
-import { isInstalled, zaloAppUrl } from "../../../lib/device";
+import { isInstalled } from "../../../lib/device";
 import { login } from "../api/auth";
 import { useBotLogin } from "../hooks/useBotLogin";
 import { useLoginInfo } from "../hooks/useLoginInfo";
@@ -25,11 +25,9 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
     onDone();
   });
 
-  const zaloApp = zaloAppUrl();
   const copyNumber = async (code: string) => {
     const copied = await navigator.clipboard.writeText(code).then(() => true, () => false);
-    openSnackbar({ text: copied ? "Đã chép số, dán vào chat với bot rồi gửi" : `Không chép được, bạn gõ số ${code} giúp nhé` });
-    if (copied && zaloApp) window.location.href = zaloApp;
+    openSnackbar({ text: copied ? "Đã chép số. Mở Zalo, dán vào chat với bot rồi gửi" : `Không chép được, bạn gõ số ${code} giúp nhé` });
   };
 
   const submit = async (token: string | null) => {
@@ -95,7 +93,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
             ? <Note danger>Chưa lấy được số, kiểm tra mạng. Có mạng là số tự hiện.</Note>
             : <p className="rounded-xl bg-muted py-4 text-center text-4xl font-bold tracking-wider tabular-nums">{number.code ? `${number.code.slice(0, 3)} ${number.code.slice(3)}` : "…"}</p>}
           {number.code && (
-            <Button secondary={!!zaloAppId && !zalo.link} onClick={() => void copyNumber(number.code ?? "")}>{zaloApp ? "Chép số và mở Zalo" : "Chép số"}</Button>
+            <Button secondary={!!zaloAppId && !zalo.link} onClick={() => void copyNumber(number.code ?? "")}>Chép số</Button>
           )}
           <p className="text-center text-sm">Nhắn xong quay lại đây là tự vào.</p>
           <details className="text-sm">
