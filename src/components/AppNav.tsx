@@ -27,7 +27,7 @@ export function AppNav({ tab, inDetail = false, activeRef, filters, onSelect }: 
             key={key}
             ref={active ? activeRef : undefined}
             type="button"
-            className={`flex flex-1 basis-0 cursor-pointer flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-current lg:h-9 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm ${active ? "font-bold text-accent-foreground lg:bg-accent" : "font-medium text-muted-foreground lg:hover:bg-card lg:hover:text-foreground"}`}
+            className={`flex flex-1 basis-0 cursor-pointer flex-col items-center justify-center gap-1 text-[13px] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-current lg:h-9 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm ${active ? "font-bold text-accent-foreground lg:bg-accent" : "font-medium text-muted-foreground lg:hover:bg-card lg:hover:text-foreground"}`}
             aria-current={active ? "page" : undefined}
             onClick={() => onSelect(key)}
           >

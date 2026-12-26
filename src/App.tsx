@@ -180,7 +180,7 @@ function Hub() {
       {showTop && (
         <button
           type="button"
-          className="right-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(25))] z-50 fixed place-items-center grid bg-card shadow-lg border border-border rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring size-11 text-foreground lg:right-6 lg:bottom-6 active:scale-[.94]"
+          className="right-4 bottom-[calc(env(safe-area-inset-bottom)+--spacing(25))] z-50 fixed place-items-center grid bg-card shadow-lg border border-border rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring size-11 text-foreground lg:right-6 lg:bottom-6"
           aria-label="Lên đầu trang"
           onClick={toTop}
         >

@@ -11,13 +11,13 @@ export function InboxSkeleton() {
           {[0, 1, 2, 3].map(i => <div key={i} className={`h-3.5 w-16 flex-none ${bar} ${i ? "lg:hidden" : ""}`} />)}
         </div>
         <div>
-          <div className="mb-3 flex h-6 items-center justify-between lg:mb-0 lg:h-7 lg:px-4">
+          <div className="mb-3 flex h-7 items-center justify-between lg:mb-0 lg:h-7 lg:px-4">
             <div className={`h-4 w-20 lg:h-3 ${bar}`} />
             <div className={`h-3.5 w-22 lg:h-3 ${bar}`} />
           </div>
           <div className="grid gap-3 lg:gap-0">
             {[0, 1, 2, 3].map(i => (
-              <div key={i} className="flex h-23 gap-3 rounded-2xl border border-border bg-card p-3 lg:h-20 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-4">
+              <div key={i} className="flex h-25 gap-3 rounded-2xl border border-border bg-card p-3 lg:h-20 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-4">
                 <div className="size-10 flex-none rounded-xl bg-border lg:size-8" />
                 <div className="grid flex-1 content-center gap-3 lg:gap-2">
                   <div className={`h-3 w-16 ${bar}`} />

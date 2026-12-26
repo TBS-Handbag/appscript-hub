@@ -23,7 +23,7 @@ export function InboxSummary({ openCount }: { openCount: number }) {
         <Icon className="size-6" strokeWidth={2.2} />
       </span>
       <p className="relative grid min-w-0 gap-2">
-        <span className="text-sm leading-5 font-medium">{openCount ? "Đang chờ xử lý" : "Không còn tin chờ"}</span>
+        <span className="text-base leading-5 font-medium">{openCount ? "Đang chờ xử lý" : "Không còn tin chờ"}</span>
         {openCount ? (
           <span className="flex items-baseline gap-1.5 text-base font-semibold whitespace-nowrap">
             <span className="text-4xl leading-9 font-bold tracking-tight tabular-nums">{openCount}</span> thông báo

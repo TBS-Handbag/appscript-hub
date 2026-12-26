@@ -62,6 +62,13 @@
 @layer base {
   * { @apply border-border; }
   body { @apply bg-main-content font-sans text-foreground antialiased; }
+  /* Nhấn là lún ngay, thả ra mới nảy về từ từ: chạm nhanh trên điện thoại vẫn kịp thấy. Nút đừng đặt transition riêng, nó đè mất phần nảy */
+  button, .pressable { transition: color .15s ease-out, background-color .15s ease-out, border-color .15s ease-out, scale .15s ease-out, opacity .15s ease-out; }
+  :is(button, .pressable):active:not(:disabled) { scale: .96; opacity: .75; transition-duration: 0s; }
+  @media (prefers-reduced-motion: reduce) {
+    button, .pressable { transition: none; }
+    :is(button, .pressable):active:not(:disabled) { scale: none; }
+  }
 }
 
 /* Lề hai bên dưới lg: hộp thư là cột rộng cỡ điện thoại, danh sách app rộng hơn */

@@ -29,7 +29,7 @@ export function Switch({ checked, onCheckedChange, ...props }: {
       type="button"
       role="switch"
       aria-checked={checked}
-      className={`relative h-6 w-10 flex-none cursor-pointer rounded-full p-0.5 transition-colors after:absolute after:-inset-x-3 after:-inset-y-2.5 motion-reduce:transition-none ${focusRing} ${checked ? "bg-primary" : "bg-input"}`}
+      className={`relative h-6 w-10 flex-none cursor-pointer rounded-full p-0.5 after:absolute after:-inset-x-3 after:-inset-y-2.5 ${focusRing} ${checked ? "bg-primary" : "bg-input"}`}
       onClick={() => onCheckedChange(!checked)}
       {...props}
     >

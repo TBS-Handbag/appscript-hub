@@ -35,7 +35,7 @@ export function NoticeDetail({ notice, source, now, onClose, navigation }: {
         </button>
         <div className="min-w-0 flex-1">
           <h1 id="notice-detail-heading" className="truncate text-lg leading-6 font-bold tracking-tight">Chi tiết thông báo</h1>
-          <p className="truncate text-xs text-muted-foreground tabular-nums">{source.name} · {ago(notice.receivedAt, now)}</p>
+          <p className="truncate text-sm text-muted-foreground tabular-nums">{source.name} · {ago(notice.receivedAt, now)}</p>
         </div>
       </header>
 

@@ -17,7 +17,7 @@ export function AppHeader({ title, subtitle, loading, className, action }: {
         </span>
         <span className="grid min-w-0">
           <h1 className="truncate text-lg leading-6 font-bold tracking-tight">{title}</h1>
-          <span className="truncate text-xs font-medium">{subtitle}</span>
+          <span className="truncate text-sm font-medium lg:text-xs">{subtitle}</span>
         </span>
       </span>
       {action}

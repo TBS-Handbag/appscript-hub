@@ -40,7 +40,7 @@ export function FilterStrip({ notices, sources, app, onSelect, activeRef }: Prop
           <button
             key={id ?? ""}
             type="button"
-            className={`flex min-h-11 flex-none cursor-pointer items-center gap-1.5 border-b-3 px-3 text-sm whitespace-nowrap transition-colors duration-120 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none ${active ? "border-primary font-bold text-accent-foreground" : "border-transparent font-medium text-muted-foreground"}`}
+            className={`flex min-h-11 flex-none cursor-pointer items-center gap-1.5 border-b-3 px-3 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${active ? "border-primary font-bold text-accent-foreground" : "border-transparent font-medium text-muted-foreground"}`}
             ref={active ? activeRef : undefined}
             aria-pressed={active}
             onClick={() => onSelect(id)}
@@ -48,7 +48,7 @@ export function FilterStrip({ notices, sources, app, onSelect, activeRef }: Prop
             {name}
             {/* Tổng số chưa xử lý đã có ở InboxSummary */}
             {id !== null && count > 0 && (
-              <span className={`min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
+              <span className={`min-w-5 rounded-full px-1.5 text-center text-sm leading-5 font-semibold tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>
                 {count}
                 <span className="sr-only"> chưa xử lý</span>
               </span>
