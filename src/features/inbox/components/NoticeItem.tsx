@@ -21,13 +21,15 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
     >
       <AppIcon id={source.id} className="size-10 lg:size-8" />
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex min-w-0 items-start justify-between gap-3 text-sm lg:text-xs">
+        <span className="flex min-w-0 items-center justify-between gap-3 text-sm lg:text-xs">
           <span className="min-w-0 font-semibold wrap-anywhere" style={sourceColors(source.id)}>{source.name}</span>
-          <span className="flex-none whitespace-nowrap text-muted-foreground tabular-nums">{time}</span>
+          {step && <span className="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap" style={stepColors(step)}>{step.label}</span>}
         </span>
         <span className="text-lg leading-snug font-semibold wrap-anywhere lg:line-clamp-2 lg:text-sm">{n.title}</span>
-        {n.body && <span className="truncate text-base text-muted-foreground lg:text-sm">{n.body}</span>}
-        {step && <span className="mt-1 justify-self-start rounded-full px-2.5 py-0.5 text-sm font-semibold lg:text-xs" style={stepColors(step)}>{step.label}</span>}
+        <span className="flex min-w-0 items-baseline gap-3 text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate text-base lg:text-sm">{n.body}</span>
+          <span className="flex-none text-sm whitespace-nowrap tabular-nums lg:text-xs">{time}</span>
+        </span>
       </span>
     </button>
   );
