@@ -18,6 +18,7 @@ export type Me = z.infer<typeof meSchema>;
 /** Server cũ chưa trả zaloAppId thì nút Zalo không hiện. */
 const loginInfoSchema = z.object({ zaloAppId: z.string().nullish() });
 const sessionSchema = z.union([z.object({ token: z.string() }), zaloLinkSchema]);
+const accountsSchema = z.array(z.object({ id: z.string(), name: z.string(), employeeCode: z.string() }));
 const zaloStartSchema = z.object({ state: z.string(), secret: z.string(), challenge: z.string() });
 const waitingSchema = z.object({ waiting: z.literal(true) });
 
@@ -42,6 +43,16 @@ export async function fetchLoginInfo() {
 
 export async function login(code: string, link?: string): Promise<void> {
   const { data } = await http.post<unknown>("/me/session", { token: code, link });
+  signIn(z.object({ token: z.string() }).parse(data).token);
+}
+
+export async function fetchAccounts() {
+  const { data } = await http.get<unknown>("/me/session/accounts");
+  return accountsSchema.parse(data);
+}
+
+export async function loginAs(employeeId: string): Promise<void> {
+  const { data } = await http.post<unknown>("/me/session", { employeeId });
   signIn(z.object({ token: z.string() }).parse(data).token);
 }
 
