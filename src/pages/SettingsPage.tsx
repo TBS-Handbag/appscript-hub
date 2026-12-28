@@ -11,7 +11,7 @@ export function SettingsPage({ me, onSessionChanged }: { me: Me | null; onSessio
         <div className="mt-4"><AccountPicker currentId={me?.id} onDone={onSessionChanged} /></div>
       </details>
       <AccountCard me={me} onSignedOut={onSessionChanged} />
-      <Note>Thông báo tự làm mới mỗi 30 giây khi đang mở trang.</Note>
+      <Note>Thông báo tự làm mới mỗi 10 giây khi đang mở trang.</Note>
     </div>
   );
 }
