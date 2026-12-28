@@ -126,7 +126,7 @@ function Hub() {
     if (tab === "apps") return <AppsPage {...apps} />;
     if (zalo.returned) return <ZaloReturnCard zalo={zalo} />;
     if (needsLogin) return <LoginCard linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />;
-    if (tab === "settings") return <SettingsPage me={me} onSessionChanged={sessionChanged} />; // chưa được duyệt vẫn mở được để còn đăng xuất
+    if (tab === "settings") return <SettingsPage me={me} onSessionChanged={sessionChanged} />; // chưa được duyệt vẫn mở được để còn đổi tài khoản
     if (me && me.status !== "active") return <PendingCard me={me} refresh={refresh} />;
     if (tab === "sources") return <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />;
     // Có cache thì hiện dữ liệu cũ ngay, chỉ báo đang cập nhật ở header

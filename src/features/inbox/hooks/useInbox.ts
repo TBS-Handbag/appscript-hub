@@ -26,7 +26,7 @@ export function useInbox() {
   // Token nằm trong key nên đổi tài khoản là sang dữ liệu khác, không lẫn tin của người trước
   const queryKey = ["inbox", token];
 
-  /** Gọi sau khi token đổi (đăng nhập hoặc đăng xuất xong). */
+  /** Gọi sau khi token đổi (đăng nhập hoặc đổi tài khoản xong). */
   const sessionChanged = useCallback(() => setTokenState(getToken()), []);
 
   const { data, isError, failureCount, refetch } = useQuery({
@@ -59,7 +59,7 @@ export function useInbox() {
     return () => window.clearInterval(timer);
   }, [isError, refetch]);
 
-  // Quay lại trang: có thể vừa đăng nhập hoặc đăng xuất ở tab khác (app đã cài hướng dẫn đăng nhập bằng trình duyệt).
+  // Quay lại trang: có thể vừa đăng nhập hoặc đổi tài khoản ở tab khác (app đã cài hướng dẫn đăng nhập bằng trình duyệt).
   // Vẫn tài khoản cũ thì tải mới. Không dùng refetchOnWindowFocus: nó chờ request cũ, mà request đó có thể đã treo lúc chuyển app.
   useEffect(() => {
     const onVisibility = () => {

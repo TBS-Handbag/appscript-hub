@@ -6,7 +6,7 @@ const read = (key: string) => {
   try { return localStorage.getItem(key); } catch { return null; }
 };
 
-// Luôn đọc từ localStorage: tab khác có thể vừa đăng nhập hoặc đăng xuất.
+// Luôn đọc từ localStorage: tab khác có thể vừa đăng nhập hoặc đổi tài khoản.
 // Trình duyệt chặn localStorage thì giữ tạm trong biến, đăng nhập tới khi đóng trang.
 let unsaved: string | null = null;
 export const getToken = () => unsaved ?? read(TOKEN_KEY);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { http } from "../../../lib/http.ts";
-import { getToken, setToken } from "../../../lib/session.ts";
+import { setToken } from "../../../lib/session.ts";
 import { botLoginSchema, clearBotLogin, readBotLogin } from "../botLogin.ts";
 import { clearZaloLink, readZaloLink, saveZaloLink, zaloLinkSchema } from "../zaloLink.ts";
 import type { ZaloReturn } from "../zaloLogin";
@@ -22,7 +22,7 @@ const accountsSchema = z.array(z.object({ id: z.string(), name: z.string(), empl
 const zaloStartSchema = z.object({ state: z.string(), secret: z.string(), challenge: z.string() });
 const waitingSchema = z.object({ waiting: z.literal(true) });
 
-/** Vào bằng cách nào cũng bỏ các lượt đăng nhập còn dở, không thì đăng xuất rồi máy lại tự vào. */
+/** Vào bằng cách nào cũng bỏ các lượt đăng nhập còn dở, không thì hết phiên là máy lại tự vào. */
 function signIn(token: string): void {
   clearZaloLink();
   clearBotLogin();
@@ -90,13 +90,4 @@ export async function collectZaloLogin(secret: string, stillWanted: () => boolea
   }
   saveZaloLink(session);
   return "needsCode";
-}
-
-/** Luôn xoá phiên trên máy, kể cả khi mất mạng: máy có thể dùng chung. false: server chưa nhận được yêu cầu. */
-export async function logout(): Promise<boolean> {
-  // Gắn token tại đây: lúc axios gửi đi thì dòng dưới đã xoá token rồi
-  const headers = { Authorization: `Bearer ${getToken()}` };
-  const ended = http.delete("/me/session", { headers }).then(() => true, () => false);
-  setToken(null);
-  return ended;
 }

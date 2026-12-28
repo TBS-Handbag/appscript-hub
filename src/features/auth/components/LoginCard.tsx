@@ -40,7 +40,7 @@ export function LoginCard({ linkToken, signedIn, zalo, onDone }: { linkToken: st
     setStatus("busy");
     try {
       await login(token, zalo.link?.link);
-      zalo.reset(); // dùng xong phải bỏ, không thì đăng xuất rồi người khác nhập mã sẽ bị nối vào Zalo này
+      zalo.reset(); // dùng xong phải bỏ, không thì hết phiên rồi người khác nhập mã sẽ bị nối vào Zalo này
       onDone();
     } catch (e) {
       const expired = isUnauthorized(e);
