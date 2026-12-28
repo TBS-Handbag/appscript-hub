@@ -15,7 +15,7 @@ export function AppNav({ tab, inDetail = false, activeRef, filters, onSelect }: 
     >
       {!inDetail && (
         <span className="mb-2 flex h-15 flex-none items-center gap-3 px-1 text-sm font-bold tracking-tight max-lg:hidden">
-          <img src={`${import.meta.env.BASE_URL}logo-192.png`} alt="" width={32} height={32} className="size-8 rounded-lg" />
+          <img src={`${import.meta.env.BASE_URL}logo-120.webp`} alt="" width={32} height={32} className="size-8 rounded-lg" />
           Hộp thông báo
         </span>
       )}

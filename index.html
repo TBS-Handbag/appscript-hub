@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="Mở nhanh các ứng dụng nội bộ và xem thông báo công việc ở một chỗ.">
 <title>Hộp thông báo</title>
 <link rel="manifest" href="/manifest.json">
 <!-- Bằng --card trong styles.css, để thanh hệ thống liền màu với header -->
@@ -13,7 +14,12 @@
 <link rel="icon" type="image/png" href="/logo-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Danh sách app đọc từ Google Sheet, xem features/apps/api/sheet.ts -->
+<link rel="preconnect" href="https://docs.google.com" crossorigin>
+<!-- Sheet redirect sang đây; đổi SHEET_ID thì host này có thể khác -->
+<link rel="preconnect" href="https://doc-08-04-sheets.googleusercontent.com" crossorigin>
+<!-- media="print" rồi đổi lại: tải font không chặn trang hiện ra -->
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 <body>
 <div id="root"></div>

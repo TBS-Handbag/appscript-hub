@@ -94,7 +94,7 @@ function Hub() {
   const subtitle = getSubtitle();
 
   function getSubtitle() {
-    if (tab === "apps") return "Bấm vào ô để mở app";
+    if (tab === "apps") return apps.error && apps.groups?.length ? "Không tải được bản mới, đang xem bản cũ" : "Bấm vào ô để mở app";
     if (signedOut) return "Chưa đăng nhập";
     if (loading) return "Đang cập nhật…";
     if (inbox) return todayLabel();

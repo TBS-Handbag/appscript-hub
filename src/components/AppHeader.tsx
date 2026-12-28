@@ -13,7 +13,7 @@ export function AppHeader({ title, subtitle, loading, className, action }: {
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <span className={`flex-none place-items-center grid rounded-lg size-10 overflow-hidden lg:hidden ${loading ? "animate-pulse motion-reduce:animate-none" : ""}`} aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}logo-192.png`} alt="" width={40} height={40} className="size-full rounded-[inherit]" />
+          <img src={`${import.meta.env.BASE_URL}logo-120.webp`} alt="" width={40} height={40} className="size-full rounded-[inherit]" />
         </span>
         <span className="grid min-w-0">
           <h1 className="truncate text-lg leading-6 font-bold tracking-tight">{title}</h1>

@@ -8,7 +8,8 @@ import type { useApps } from "../features/apps/hooks/useApps";
 const GROUP_COLORS = ["#2F5D8A", "#1F6F6B", "#9B3D2E", "#5C6B2E", "#5B3A6B", "#7A5A12"];
 
 export function AppsPage({ groups, error, order, reload, setGroupOrder }: ReturnType<typeof useApps>) {
-  if (error || groups?.length === 0) {
+  // Tải lỗi mà còn bản cũ thì vẫn hiện bản cũ, header báo
+  if ((error && !groups) || groups?.length === 0) {
     return (
       <div className="max-w-prose py-12">
         <h2 className="mb-1.5 text-xl font-bold">{error ? "Không tải được danh sách app" : "Chưa có app nào được bật"}</h2>
