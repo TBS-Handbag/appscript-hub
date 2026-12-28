@@ -14,7 +14,7 @@ export function AccountCard({ me, onSignedOut }: { me: Me | null; onSignedOut: (
   const code = me?.employeeCode ? ` · ${me.employeeCode}` : "";
   const rows = [
     ["Tài khoản", me ? `${me.name || "(Chưa có tên)"}${code}` : "Đang tải..."],
-    ["Zalo ID", me?.id ?? "—"],
+    ["Mã tài khoản", me?.id ?? "—"],
     ["Nhận thông báo qua Zalo Bot", me?.botLinked ? `Đang nhận từ ${me.botName ?? "Zalo Bot"}` : "Chưa có. Nhắn “đăng nhập” cho bot để nhận"],
   ];
 
