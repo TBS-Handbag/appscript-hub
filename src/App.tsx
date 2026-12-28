@@ -148,9 +148,9 @@ function Hub() {
         )}
       />
       <main
-        className={`${columns ? "max-lg:inbox-gutter lg:h-dvh lg:bg-card lg:py-0" : `${gutter} lg:pt-6 lg:pb-10`} overflow-x-clip ${inbox
-          ? "flex flex-col gap-4 pt-[calc(env(safe-area-inset-top)+--spacing(19))] pb-[calc(env(safe-area-inset-bottom)+--spacing(20))]"
-          : "pt-[calc(env(safe-area-inset-top)+--spacing(17))] pb-[calc(env(safe-area-inset-bottom)+--spacing(22))]"
+        className={`${columns ? "max-lg:inbox-gutter lg:h-dvh lg:bg-card lg:py-0" : `${gutter} lg:pt-6 lg:pb-10`} overflow-x-clip ${tab === "apps" ? "pt-[calc(env(safe-area-inset-top)+--spacing(17))]" : "pt-[calc(env(safe-area-inset-top)+--spacing(19))]"} ${inbox
+          ? "flex flex-col gap-4 pb-[calc(env(safe-area-inset-bottom)+--spacing(20))]"
+          : "pb-[calc(env(safe-area-inset-bottom)+--spacing(22))]"
           }`}
       >
         {renderPage()}
