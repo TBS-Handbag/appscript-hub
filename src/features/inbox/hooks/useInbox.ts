@@ -59,7 +59,7 @@ export function useInbox() {
     return () => window.clearInterval(timer);
   }, [isError, refetch]);
 
-  // Quay lại trang: có thể vừa đăng nhập hoặc đổi tài khoản ở tab khác (app đã cài hướng dẫn đăng nhập bằng trình duyệt).
+  // Quay lại trang: có thể vừa đăng nhập hoặc đổi tài khoản ở tab khác.
   // Vẫn tài khoản cũ thì tải mới. Không dùng refetchOnWindowFocus: nó chờ request cũ, mà request đó có thể đã treo lúc chuyển app.
   useEffect(() => {
     const onVisibility = () => {
@@ -101,7 +101,6 @@ export function useInbox() {
     me, notices, sources, offline, srcOf, sessionChanged,
     signedOut: token === null,
     loading: me === null && !offline, // chỉ true tới khi lần tải đầu tiên xong (kể cả lỗi)
-    refresh: async () => { await refetch(); },
     toggleMuted: (id: string, muted: boolean) => mute.mutate({ id, muted }),
   };
 }

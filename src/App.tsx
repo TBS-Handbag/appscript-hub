@@ -8,10 +8,6 @@ import { SHEET_EDIT_URL } from "./features/apps/api/sheet";
 import { useApps } from "./features/apps/hooks/useApps";
 import { LoginCard } from "./features/auth/components/LoginCard";
 import { PendingCard } from "./features/auth/components/PendingCard";
-import { ZaloReturnCard } from "./features/auth/components/ZaloReturnCard";
-import { useZaloLogin } from "./features/auth/hooks/useZaloLogin";
-import { loginToken } from "./features/auth/loginToken";
-import { readZaloReturn } from "./features/auth/zaloLogin";
 import { FilterMenu } from "./features/inbox/components/InboxFilters";
 import { InboxSkeleton } from "./features/inbox/components/InboxSkeleton";
 import { NoticeDetail } from "./features/inbox/components/NoticeDetail";
@@ -29,16 +25,15 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SourcesPage } from "./pages/SourcesPage";
 
 function Hub() {
-  const { me, notices, sources, offline, signedOut, loading, srcOf, refresh, sessionChanged, toggleMuted } = useInbox();
+  const { me, notices, sources, offline, signedOut, loading, srcOf, sessionChanged, toggleMuted } = useInbox();
   const apps = useApps();
   const now = useNow();
   const wide = useWide();
   const { showTop, toTop } = useScrollTop();
 
   // State giao diện giữ ở đây để đổi tab rồi quay lại không mất bộ lọc.
-  const [linkToken, setLinkToken] = useState(() => loginToken(window.location.search));
   // Link trong tin bot gửi (INBOX_URL trên server) có ?tab=inbox để mở thẳng hộp thư.
-  const [tab, setTab] = useState<Tab>(() => linkToken || readZaloReturn(window.location.search) || new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [filter, setFilter] = useState<string | null>(null);
   // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
   const app = filter === DONE_FILTER || sources.some(s => s.id === filter) ? filter : null;
@@ -91,32 +86,16 @@ function Hub() {
     if (tab === key) toTop();
   };
 
-  const loggedIn = () => {
-    window.history.replaceState(null, "", window.location.pathname);
-    setLinkToken(null);
-    sessionChanged();
-  };
-  const zaloLogin = useZaloLogin(loggedIn);
-  const zalo = {
-    ...zaloLogin,
-    // Bỏ mã hết hạn trong link: Zalo xong thì trang này không bị kẹt ở màn đăng nhập
-    start: (appId: string) => {
-      setLinkToken(null);
-      zaloLogin.start(appId);
-    },
-  };
-
   const inbox = tab === "inbox";
   const gutter = tab === "apps" ? "max-lg:apps-gutter lg:px-8" : "max-lg:inbox-gutter lg:px-8";
-  const needsLogin = signedOut || linkToken !== null || zalo.returned !== null;
-  const active = !needsLogin && (!me || me.status === "active");
+  const active = !signedOut && (!me || me.status === "active");
   // Hộp thư trên PC là khung cột cao hết màn hình, cột danh sách có tiêu đề riêng nên bỏ header chung
   const columns = inbox && active;
   const subtitle = getSubtitle();
 
   function getSubtitle() {
     if (tab === "apps") return "Bấm vào ô để mở app";
-    if (needsLogin) return "Chưa đăng nhập";
+    if (signedOut) return "Chưa đăng nhập";
     if (loading) return "Đang cập nhật…";
     if (inbox) return todayLabel();
     return tab === "sources" ? `${sources.length} nguồn đang kết nối` : "Tài khoản & Zalo Bot";
@@ -124,10 +103,9 @@ function Hub() {
 
   function renderPage() {
     if (tab === "apps") return <AppsPage {...apps} />;
-    if (zalo.returned) return <ZaloReturnCard zalo={zalo} />;
-    if (needsLogin) return <LoginCard linkToken={linkToken} signedIn={!signedOut} zalo={zalo} onDone={loggedIn} />;
+    if (signedOut) return <LoginCard onDone={sessionChanged} />;
     if (tab === "settings") return <SettingsPage me={me} onSessionChanged={sessionChanged} />; // chưa được duyệt vẫn mở được để còn đổi tài khoản
-    if (me && me.status !== "active") return <PendingCard me={me} refresh={refresh} />;
+    if (me && me.status !== "active") return <PendingCard me={me} />;
     if (tab === "sources") return <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />;
     // Có cache thì hiện dữ liệu cũ ngay, chỉ báo đang cập nhật ở header
     if (loading && !notices.length) return <InboxSkeleton />;
@@ -156,7 +134,7 @@ function Hub() {
       <AppHeader
         title={tabTitles[tab]}
         subtitle={subtitle}
-        loading={loading && !needsLogin && tab !== "apps"}
+        loading={loading && !signedOut && tab !== "apps"}
         className={`${gutter} ${columns ? "lg:hidden" : ""}`}
         action={tab === "apps" && (
           <a

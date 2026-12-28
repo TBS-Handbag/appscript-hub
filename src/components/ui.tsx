@@ -12,13 +12,6 @@ export function Button({ secondary = false, className = "", ...props }: Componen
   );
 }
 
-export const Input = (props: ComponentProps<"input">) => (
-  <input
-    className="mt-1 h-12 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring"
-    {...props}
-  />
-);
-
 export function Switch({ checked, onCheckedChange, ...props }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
