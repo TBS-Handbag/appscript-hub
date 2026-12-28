@@ -9,6 +9,7 @@ import { useApps } from "./features/apps/hooks/useApps";
 import { LoginCard } from "./features/auth/components/LoginCard";
 import { PendingCard } from "./features/auth/components/PendingCard";
 import { FilterMenu } from "./features/inbox/components/InboxFilters";
+import { ConnectionLost } from "./features/inbox/components/ConnectionLost";
 import { InboxSkeleton } from "./features/inbox/components/InboxSkeleton";
 import { NoticeDetail } from "./features/inbox/components/NoticeDetail";
 import { useInbox } from "./features/inbox/hooks/useInbox";
@@ -25,7 +26,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SourcesPage } from "./pages/SourcesPage";
 
 function Hub() {
-  const { me, notices, sources, offline, signedOut, loading, srcOf, sessionChanged, toggleMuted } = useInbox();
+  const { me, notices, sources, offline, lost, retry, signedOut, loading, srcOf, sessionChanged, toggleMuted } = useInbox();
   const apps = useApps();
   const now = useNow();
   const wide = useWide();
@@ -108,7 +109,8 @@ function Hub() {
     if (me && me.status !== "active") return <PendingCard me={me} />;
     if (tab === "sources") return <SourcesPage sources={sources} notices={notices} now={now} onOpenSource={openSource} onToggleMuted={toggleMuted} />;
     // Có cache thì hiện dữ liệu cũ ngay, chỉ báo đang cập nhật ở header
-    if (loading && !notices.length) return <InboxSkeleton />;
+    if (loading && (!notices.length || !navigator.onLine)) return <InboxSkeleton />;
+    if (lost) return <ConnectionLost onRetry={retry} />;
     return (
       <InboxPage
         notices={notices}

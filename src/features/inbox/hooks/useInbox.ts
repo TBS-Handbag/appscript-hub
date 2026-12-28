@@ -10,6 +10,7 @@ import type { Source } from "../notice";
 
 const POLL_MS = 10_000;
 const OFFLINE_POLL_MS = 10_000;
+const LOST_MS = 60_000; // rớt mạng ngắn hơn mức này thì giữ danh sách đang xem
 
 type InboxData = Cache & { me: Me | null }; // me null: chưa tải được lần nào, đang dùng cache
 
@@ -29,7 +30,7 @@ export function useInbox() {
   /** Gọi sau khi token đổi (đăng nhập hoặc đổi tài khoản xong). */
   const sessionChanged = useCallback(() => setTokenState(getToken()), []);
 
-  const { data, isError, failureCount, refetch } = useQuery({
+  const { data, dataUpdatedAt, isError, failureCount, refetch } = useQuery({
     queryKey,
     enabled: token !== null,
     queryFn: async ({ signal }) => {
@@ -99,6 +100,9 @@ export function useInbox() {
 
   return {
     me, notices, sources, offline, srcOf, sessionChanged,
+    // Đã tải được rồi thì chờ lần thử lại cũng hỏng mới tính: quay lại app, request đầu hay trượt
+    lost: me === null ? offline : isError && Date.now() - dataUpdatedAt > LOST_MS,
+    retry: () => void refetch(),
     signedOut: token === null,
     loading: me === null && !offline, // chỉ true tới khi lần tải đầu tiên xong (kể cả lỗi)
     toggleMuted: (id: string, muted: boolean) => mute.mutate({ id, muted }),

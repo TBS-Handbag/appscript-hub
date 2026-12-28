@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   // Tên repo trên GitHub Pages
   base: `/${process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "appscript-hub"}/`,
+  build: { manifest: "assets.json" }, // danh sách file cho public/sw.js
   plugins: [react(), tailwindcss()],
   server: {
     port: 5174,
