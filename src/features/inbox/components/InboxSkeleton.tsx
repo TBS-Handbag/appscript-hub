@@ -17,7 +17,7 @@ export function InboxSkeleton() {
           </div>
           <div className="grid gap-3 lg:gap-0">
             {[0, 1, 2, 3].map(i => (
-              <div key={i} className="flex h-25 gap-3 rounded-2xl border border-border bg-card p-3 lg:h-20 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-4">
+              <div key={i} className="my-0.75 flex h-25 gap-3 rounded-2xl border border-border bg-card p-3 lg:my-0 lg:h-21.5 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-4">
                 <div className="size-10 flex-none rounded-xl bg-border lg:size-8" />
                 <div className="grid flex-1 content-center gap-3 lg:gap-2">
                   <div className={`h-3 w-16 ${bar}`} />
