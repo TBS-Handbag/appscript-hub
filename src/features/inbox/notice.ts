@@ -17,9 +17,12 @@ export const noticeSchema = z.object({
 });
 export type Notice = z.infer<typeof noticeSchema>;
 
+type Run = { text: string; st: string[] };
+type Body = Pick<Notice, "body" | "styles">;
+
 /** Cắt nội dung thành các đoạn cùng định dạng: đậm "b", nghiêng "i", màu "c_db342e". */
-export function bodyRuns({ body, styles = [] }: Pick<Notice, "body" | "styles">) {
-  const runs: { text: string; st: string[] }[] = [];
+export function bodyRuns({ body, styles = [] }: Body) {
+  const runs: Run[] = [];
   let at = 0;
   for (const { start, len, st } of styles) {
     runs.push({ text: body.slice(at, start), st: [] }, { text: body.slice(start, start + len), st });
@@ -27,6 +30,52 @@ export function bodyRuns({ body, styles = [] }: Pick<Notice, "body" | "styles">)
   }
   return [...runs, { text: body.slice(at), st: [] }].filter(({ text }) => text);
 }
+
+const FACT = /^(?:• )?([^:]{1,30}):[ \t]+(?=\S)/;
+
+/** Nội dung theo khối: các dòng liền nhau dạng "Nhãn: giá trị" thành một bảng, phần còn lại là đoạn văn. */
+export function bodyBlocks({ body, styles = [] }: Body) {
+  /** Các đoạn cùng định dạng trong khoảng from..to của body. */
+  const cut = (from: number, to: number) => bodyRuns({
+    body: body.slice(from, to),
+    styles: styles
+      .map(({ start, len, st }) => ({ start: Math.max(start, from) - from, end: Math.min(start + len, to) - from, st }))
+      .filter(({ start, end }) => end > start)
+      .map(({ start, end, st }) => ({ start, len: end - start, st })),
+  });
+  const blocks: ({ facts: { label: string; value: Run[] }[] } | { text: Run[] })[] = [];
+  let at = 0;
+  let textFrom: number | null = null; // đầu đoạn văn đang gom
+  let textTo = 0;
+  const endText = () => {
+    if (textFrom !== null) blocks.push({ text: cut(textFrom, textTo) });
+    textFrom = null;
+  };
+  for (const line of body.split("\n")) {
+    const end = at + line.length;
+    const fact = FACT.exec(line);
+    if (fact) {
+      endText();
+      const last = blocks.at(-1);
+      const item = { label: fact[1].trim(), value: cut(at + fact[0].length, end) };
+      if (last && "facts" in last) last.facts.push(item);
+      else blocks.push({ facts: [item] });
+    } else if (line.trim()) {
+      textFrom ??= at;
+      textTo = end; // dòng trống chỉ được giữ khi nằm giữa đoạn văn
+    }
+    at = end + 1;
+  }
+  endText();
+  return blocks;
+}
+
+/** Nội dung rút gọn thành một dòng cho danh sách. Giá trị chỉ có số thì giữ nhãn, không thì chẳng biết là số gì. */
+export const bodyPreview = (body: string) => body.split("\n").map(line => {
+  const [head = "", label = ""] = FACT.exec(line) ?? [];
+  const value = line.slice(head.length).replace(/^• /, "").trim();
+  return label && !/\p{L}/u.test(value) ? `${label.trim()} ${value}` : value;
+}).filter(Boolean).join(" · ");
 
 export type Step = { status: string; label: string; color: string };
 // Các bước xử lý của từng nguồn. Andon: chữ và màu theo KB_COLS trong Script.html của app Andon.

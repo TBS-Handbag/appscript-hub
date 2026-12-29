@@ -3,7 +3,19 @@ import { Clock, ExternalLink } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
 import { dayLabel, timeLabel } from "../../../lib/format";
 import { stepColors } from "../sourceColors";
-import { bodyRuns, stepOf, type Notice, type Source } from "../notice";
+import { bodyBlocks, stepOf, type Notice, type Source } from "../notice";
+
+const LONG_VALUE = 50; // ký tự
+
+const Runs = ({ runs }: { runs: { text: string; st: string[] }[] }) => runs.map(({ text, st }, index) => (
+  <span
+    key={index}
+    className={`${st.includes("b") ? "font-bold" : ""} ${st.includes("i") ? "italic" : ""}`}
+    style={{ color: st.find(code => code.startsWith("c_"))?.replace("c_", "#") }}
+  >
+    {text}
+  </span>
+));
 
 // Dưới lg là thẻ trong dialog; từ lg phủ kín khung đọc, dòng đầu thành thanh công cụ dính trên cùng.
 export function NoticeArticle({ notice, source, now, action }: { notice: Notice; source: Source; now: number; action?: ReactNode }) {
@@ -22,19 +34,26 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
           </span>
           {action}
         </div>
-        <h2 className="mt-3 mb-2 text-xl font-bold tracking-tight text-balance wrap-anywhere lg:mx-8 lg:mt-8 lg:text-2xl">{title}</h2>
+        <h2 className="my-3 text-xl font-bold tracking-tight text-balance wrap-anywhere lg:mx-8 lg:mt-8 lg:text-2xl">{title}</h2>
         <p className="mx-8 mb-6 text-sm text-muted-foreground tabular-nums max-lg:hidden">{day}, {time}</p>
-        <p className="max-w-prose text-base leading-relaxed whitespace-pre-wrap wrap-anywhere lg:mx-8">
-          {bodyRuns(notice).map(({ text, st }, index) => (
-            <span
-              key={index}
-              className={`${st.includes("b") ? "font-bold" : ""} ${st.includes("i") ? "italic" : ""}`}
-              style={{ color: st.find(code => code.startsWith("c_"))?.replace("c_", "#") }}
-            >
-              {text}
-            </span>
+        <div className="grid max-w-prose gap-4 text-base leading-relaxed wrap-anywhere lg:mx-8">
+          {bodyBlocks(notice).map((block, index) => "facts" in block ? (
+            <dl key={index} className="divide-y divide-border rounded-xl bg-muted px-4">
+              {block.facts.map(({ label, value }, at) => {
+                // Giá trị dài xuống dòng riêng và để chữ thường: đứng cạnh nhãn thì cột chữ hẹp quá, đậm cả đoạn thì khó đọc
+                const long = value.reduce((sum, { text }) => sum + text.length, 0) > LONG_VALUE;
+                return (
+                  <div key={at} className={`gap-x-4 py-2.5 ${long ? "" : "grid grid-cols-[7rem_minmax(0,1fr)] items-baseline"}`}>
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className={long ? "" : "font-semibold"}><Runs runs={value.map(({ text, st }) => ({ text, st: st.filter(code => code !== "b") }))} /></dd>
+                  </div>
+                );
+              })}
+            </dl>
+          ) : (
+            <p key={index} className="whitespace-pre-wrap"><Runs runs={block.text} /></p>
           ))}
-        </p>
+        </div>
       </div>
       <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-muted-foreground tabular-nums lg:hidden">
         <span className="flex items-center gap-1.5">

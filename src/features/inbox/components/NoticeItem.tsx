@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { sourceColors, stepColors } from "../sourceColors";
-import { stepOf, type Notice, type Source } from "../notice";
+import { bodyPreview, stepOf, type Notice, type Source } from "../notice";
 import { AppIcon } from "../../../components/AppIcon";
 
 // memo: `time` là chuỗi đã format nên nhịp 30s chỉ render lại mục có chữ thời gian đổi.
@@ -22,14 +22,14 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
       <AppIcon id={source.id} className="size-10 lg:size-8" />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex min-w-0 items-center justify-between gap-3 text-sm lg:text-xs">
-          <span className="min-w-0 font-semibold wrap-anywhere" style={sourceColors(source.id)}>{source.name}</span>
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate font-semibold" style={sourceColors(source.id)}>{source.name}</span>
+            <span className="flex-none text-xs whitespace-nowrap text-muted-foreground tabular-nums">· {time}</span>
+          </span>
           {step && <span className="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap" style={stepColors(step)}>{step.label}</span>}
         </span>
         <span className="text-lg leading-snug font-semibold wrap-anywhere lg:line-clamp-2 lg:text-sm">{n.title}</span>
-        <span className="flex min-w-0 items-baseline gap-3 text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate text-base lg:text-sm">{n.body}</span>
-          <span className="flex-none text-sm whitespace-nowrap tabular-nums lg:text-xs">{time}</span>
-        </span>
+        {n.body && <span className="line-clamp-2 text-base leading-snug text-muted-foreground wrap-anywhere lg:text-sm">{bodyPreview(n.body)}</span>}
       </span>
     </button>
   );

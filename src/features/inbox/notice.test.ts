@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyRuns, stepOf } from "./notice.ts";
+import { bodyBlocks, bodyPreview, bodyRuns, stepOf } from "./notice.ts";
 
 test("bước xử lý chỉ có ở tin Andon chưa xong, trạng thái lạ thì bỏ qua", () => {
   const notice = { id: 1, app: "andon", title: "t", body: "", receivedAt: 1, status: "waitconf" };
@@ -17,4 +17,15 @@ test("nội dung cắt theo định dạng, không có định dạng thì giữ
   ]);
   assert.deepEqual(bodyRuns({ body: "Lỗi" }), [{ text: "Lỗi", st: [] }]);
   assert.deepEqual(bodyRuns({ body: "" }), []);
+});
+
+test("dòng Nhãn: giá trị gom thành bảng, giữ định dạng của giá trị, chữ còn lại là đoạn văn", () => {
+  const body = "Nhà máy: Miền Đông 1\n• Số lỗi: 5\n\nMáy hỏng lúc 10:00\n\nGọi gấp\nTổ: Tổ 1";
+  assert.deepEqual(bodyBlocks({ body, styles: [{ start: 0, len: 13, st: ["b"] }] }), [
+    { facts: [{ label: "Nhà máy", value: [{ text: "Miền", st: ["b"] }, { text: " Đông 1", st: [] }] }, { label: "Số lỗi", value: [{ text: "5", st: [] }] }] },
+    { text: [{ text: "Máy hỏng lúc 10:00\n\nGọi gấp", st: [] }] },
+    { facts: [{ label: "Tổ", value: [{ text: "Tổ 1", st: [] }] }] },
+  ]);
+  assert.deepEqual(bodyBlocks({ body: "" }), []);
+  assert.equal(bodyPreview(body), "Miền Đông 1 · Số lỗi 5 · Máy hỏng lúc 10:00 · Gọi gấp · Tổ 1");
 });
