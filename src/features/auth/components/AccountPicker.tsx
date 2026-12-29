@@ -1,8 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { LoadingOverlay } from "../../../components/LoadingOverlay";
 import { Note } from "../../../components/Note";
 import { useSnackbar } from "../../../components/Snackbar";
 import { Button } from "../../../components/ui";
+import { norm } from "../../../lib/format.ts";
 import { loginAs } from "../api/auth";
 import { useAccounts } from "../hooks/useAccounts";
 
@@ -10,6 +12,7 @@ import { useAccounts } from "../hooks/useAccounts";
 export function AccountPicker({ currentId, onDone }: { currentId?: string; onDone: () => void }) {
   const { openSnackbar } = useSnackbar();
   const accounts = useAccounts();
+  const [query, setQuery] = useState("");
   const pick = useMutation({
     mutationFn: loginAs,
     onSuccess: onDone,
@@ -24,11 +27,22 @@ export function AccountPicker({ currentId, onDone }: { currentId?: string; onDon
     </div>
   );
   if (!accounts.data.length) return <Note>Chưa có tài khoản nào được duyệt.</Note>;
+  const found = accounts.data.filter(a => norm(`${a.name} ${a.employeeCode}`).includes(norm(query)));
   return (
-    <>
+    <div className="grid gap-3">
       {pick.isPending && <LoadingOverlay label="Đang đăng nhập…" />}
-      <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
-        {accounts.data.map(({ id, name, employeeCode }) => (
+      <input
+        type="search"
+        aria-label="Tìm tên hoặc mã nhân viên"
+        placeholder="Tìm tên hoặc mã nhân viên"
+        autoComplete="off"
+        className="h-12 w-full rounded-xl border border-input bg-transparent px-4 text-base placeholder:text-muted-foreground outline-none focus:border-foreground/80"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+      />
+      {!found.length && <p role="status" className="text-sm text-muted-foreground">Không tìm thấy ai khớp.</p>}
+      {found.length > 0 && <ul key={query} className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+        {found.map(({ id, name, employeeCode }) => (
           <li key={id}>
             <button
               type="button"
@@ -42,7 +56,7 @@ export function AccountPicker({ currentId, onDone }: { currentId?: string; onDon
             </button>
           </li>
         ))}
-      </ul>
-    </>
+      </ul>}
+    </div>
   );
 }

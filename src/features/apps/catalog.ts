@@ -1,3 +1,5 @@
+import { norm } from "../../lib/format.ts";
+
 export const SHOW_COLUMN = "hien thi voi nha may";
 
 export type HubApp = { code: string; name: string; desc: string; group: string; order: number; url: string };
@@ -24,8 +26,6 @@ export function parseCSV(text: string): string[][] {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
-
-const norm = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
 
 // CSV thành mảng object, key là tiêu đề cột đã bỏ dấu ("Hiển thị với nhà máy " → "hien thi voi nha may")
 export function toRows(csv: string): Row[] {

@@ -1,3 +1,6 @@
+/** Bỏ dấu, viết thường, để so khớp chữ người dùng gõ. */
+export const norm = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+
 export const todayLabel = () => {
   const s = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   return s.charAt(0).toUpperCase() + s.slice(1);
