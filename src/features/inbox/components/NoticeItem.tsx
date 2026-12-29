@@ -21,7 +21,7 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
       onClick={event => onOpen(n, event.currentTarget)}
     >
       <AppIcon id={source.id} className="size-10 lg:size-8" />
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 gap-1.25">
         <span className="flex min-w-0 items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="truncate font-semibold" style={sourceColors(source.id)}>{source.name}</span>
