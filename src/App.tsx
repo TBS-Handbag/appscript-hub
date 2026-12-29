@@ -13,7 +13,7 @@ import { ConnectionLost } from "./features/inbox/components/ConnectionLost";
 import { InboxSkeleton } from "./features/inbox/components/InboxSkeleton";
 import { NoticeDetail } from "./features/inbox/components/NoticeDetail";
 import { useInbox } from "./features/inbox/hooks/useInbox";
-import { DONE_FILTER, type Notice } from "./features/inbox/notice";
+import type { Notice } from "./features/inbox/notice";
 import { useNow } from "./hooks/useNow";
 import { useScrollTop } from "./hooks/useScrollTop";
 import { useWide } from "./hooks/useWide";
@@ -37,7 +37,7 @@ function Hub() {
   const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get("tab") === "inbox" ? "inbox" : "apps");
   const [filter, setFilter] = useState<string | null>(null);
   // Nguồn đang lọc có thể bị gỡ sau một lần poll; khi đó quay về "Chưa xử lý".
-  const app = filter === DONE_FILTER || sources.some(s => s.id === filter) ? filter : null;
+  const app = sources.some(s => s.id === filter) ? filter : null;
   const [dayLimit, setDayLimit] = useState(2);
   const [selected, setSelected] = useState<number | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
@@ -120,7 +120,7 @@ function Hub() {
         offline={offline}
         subtitle={subtitle}
         app={app}
-        setApp={filterBy}
+        setApp={openSource}
         dayLimit={dayLimit}
         setDayLimit={setDayLimit}
         activeFilterRef={activeFilterButton}

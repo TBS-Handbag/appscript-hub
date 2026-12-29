@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Clock, ExternalLink } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
 import { dayLabel, timeLabel } from "../../../lib/format";
-import { stepColors } from "../sourceColors";
+import { stepBadgeColors } from "../sourceColors";
 import { bodyBlocks, stepOf, type Notice, type Source } from "../notice";
 
 const LONG_VALUE = 50; // ký tự
@@ -29,7 +29,7 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
         <div className="flex min-w-0 items-center gap-2 border-border lg:sticky lg:top-0 lg:min-h-15 lg:gap-3 lg:border-b lg:bg-card lg:px-8 lg:py-2">
           <AppIcon id={source.id} className="size-10 lg:size-8" />
           <span className="min-w-0 flex-1 text-base font-bold wrap-anywhere">{source.name}</span>
-          <span className={`flex-none rounded-full px-3 py-1 text-sm font-semibold lg:text-xs ${done ? "bg-success/15 text-success" : "bg-accent text-accent-foreground"}`} style={step && stepColors(step)}>
+          <span className={`flex-none rounded-full px-3 py-1 text-sm font-semibold lg:text-xs ${done ? "bg-success text-card" : "bg-accent-foreground text-card"}`} style={step && stepBadgeColors(step)}>
             {done ? "Đã xử lý" : step?.label ?? "Chưa xử lý"}
           </span>
           {action}

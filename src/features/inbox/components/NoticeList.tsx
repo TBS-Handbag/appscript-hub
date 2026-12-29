@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ago, dayLabel } from "../../../lib/format";
-import { DONE_FILTER, SOURCE_STEPS, stepOf, type Notice, type Source } from "../notice";
+import { SOURCE_STEPS, stepOf, type Notice, type Source } from "../notice";
 import { NoticeItem } from "./NoticeItem";
 import { StepFilter } from "./StepFilter";
 
@@ -17,9 +17,8 @@ export function NoticeList({ notices, srcOf, now, app, dayLimit, setDayLimit, cu
   currentId?: number; // tin đang mở ở cột bên cạnh
   onOpen: (notice: Notice, button: HTMLButtonElement) => void;
 }) {
-  const showDone = app === DONE_FILTER;
   const [status, setStatus] = useState<string | null>(null); // component có key theo bộ lọc nguồn nên đổi nguồn là bỏ lọc
-  const shown = useMemo(() => notices.filter(n => !!n.done === showDone && (!app || showDone || n.app === app)), [notices, app, showDone]);
+  const shown = useMemo(() => notices.filter(n => !n.done && (!app || n.app === app)), [notices, app]);
   const steps = app ? SOURCE_STEPS.get(app) : undefined;
   const days = useMemo(() => {
     const byDay = new Map<string, Notice[]>();
@@ -32,8 +31,7 @@ export function NoticeList({ notices, srcOf, now, app, dayLimit, setDayLimit, cu
     }
     return [...byDay];
   }, [shown, status, now]);
-  let emptyText = showDone ? "Chưa có thông báo đã xử lý" : "Không có thông báo chưa xử lý";
-  if (status) emptyText = "Không có việc ở trạng thái này";
+  const emptyText = status ? "Không có việc ở trạng thái này" : "Không có thông báo chưa xử lý";
   const visibleDays = days.slice(0, dayLimit);
   const hidden = days.length - visibleDays.length;
 

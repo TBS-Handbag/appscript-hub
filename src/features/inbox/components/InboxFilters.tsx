@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, type RefObject } from "react";
-import { Check, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
-import { DONE_FILTER, type Notice, type Source } from "../notice";
+import type { Notice, Source } from "../notice";
 
 type Props = {
   notices: Notice[];
@@ -15,7 +15,6 @@ function useFilters(notices: Notice[], sources: Source[]) {
     const open = notices.filter(n => !n.done);
     return [
       { id: null, name: "Chưa xử lý", count: open.length },
-      { id: DONE_FILTER, name: "Đã xử lý", count: 0 },
       ...sources.map(s => ({ id: s.id, name: s.name, count: open.filter(n => n.app === s.id).length })),
     ];
   }, [notices, sources]);
@@ -62,7 +61,6 @@ export function FilterStrip({ notices, sources, app, onSelect, activeRef }: Prop
 
 function FilterIcon({ id }: { id: string | null }) {
   if (id === null) return <Inbox className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />;
-  if (id === DONE_FILTER) return <Check className="size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />;
   return <AppIcon id={id} className="size-5 rounded-md!" />;
 }
 
@@ -75,7 +73,7 @@ export function FilterMenu({ notices, sources, app, onSelect, active: inbox }: P
         const active = inbox && app === id;
         return (
           <Fragment key={id ?? ""}>
-            {i === 2 && <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-muted-foreground">Nguồn</h2>}
+            {i === 1 && <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-muted-foreground">Nguồn</h2>}
             <button
               type="button"
               className={`flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${active ? "bg-accent font-bold text-accent-foreground" : "font-medium text-muted-foreground hover:bg-card hover:text-foreground"}`}

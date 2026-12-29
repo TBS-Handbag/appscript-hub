@@ -89,6 +89,3 @@ export const SOURCE_STEPS = new Map<string, Step[]>([
 ]);
 /** Bước hiện tại của tin chưa xử lý; không có nếu nguồn không chia bước hoặc trạng thái lạ. */
 export const stepOf = (n: Notice) => (n.done ? undefined : SOURCE_STEPS.get(n.app)?.find(({ status }) => status === n.status));
-
-// Bộ lọc "Đã xử lý" dùng chung state với bộ lọc nguồn; mã nguồn không được chứa "#".
-export const DONE_FILTER = "#done";
