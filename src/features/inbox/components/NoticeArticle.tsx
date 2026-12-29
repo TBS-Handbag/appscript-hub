@@ -38,7 +38,7 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
         <p className="mx-8 mb-6 text-sm text-muted-foreground tabular-nums max-lg:hidden">{day}, {time}</p>
         <div className="grid max-w-prose gap-4 text-base leading-relaxed wrap-anywhere lg:mx-8">
           {bodyBlocks(notice).map((block, index) => "facts" in block ? (
-            <dl key={index} className="divide-y divide-border rounded-xl bg-muted px-4">
+            <dl key={index} className="divide-y divide-input rounded-xl bg-muted px-4">
               {block.facts.map(({ label, value }, at) => {
                 // Giá trị dài xuống dòng riêng và để chữ thường: đứng cạnh nhãn thì cột chữ hẹp quá, đậm cả đoạn thì khó đọc
                 const long = value.reduce((sum, { text }) => sum + text.length, 0) > LONG_VALUE;
