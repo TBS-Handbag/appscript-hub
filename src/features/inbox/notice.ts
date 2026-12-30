@@ -79,13 +79,17 @@ export const bodyPreview = (body: string) => body.split("\n").map(line => {
 }).filter(Boolean).join(" · ");
 
 export type Step = { status: string; label: string; color: string };
-// Các bước xử lý của từng nguồn. Andon: chữ và màu theo KB_COLS trong Script.html của app Andon.
+// Các bước xử lý của từng nguồn. Andon: chữ và màu theo KB_COLS trong Script.html của app Andon. Gemba: status là chữ ở cột TRẠNG THÁI của sheet.
 export const SOURCE_STEPS = new Map<string, Step[]>([
   ["andon", [
     { status: "new", label: "Mới – chờ nhận", color: "#dc2626" },
     { status: "received", label: "Đã nhận – đến tổ", color: "#d97706" },
     { status: "processing", label: "Đang xử lý", color: "#2563eb" },
     { status: "waitconf", label: "Chờ xác nhận", color: "#16a34a" },
+  ]],
+  ["gemba", [
+    { status: "Mới", label: "Mới", color: "#dc2626" },
+    { status: "Đang xử lý", label: "Đang xử lý", color: "#2563eb" },
   ]],
 ]);
 /** Bước hiện tại của tin chưa xử lý; không có nếu nguồn không chia bước hoặc trạng thái lạ. */

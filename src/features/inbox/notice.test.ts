@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bodyBlocks, bodyPreview, bodyRuns, stepOf } from "./notice.ts";
 
-test("bước xử lý chỉ có ở tin Andon chưa xong, trạng thái lạ thì bỏ qua", () => {
+test("bước xử lý chỉ có ở tin chưa xong của nguồn có chia bước, trạng thái lạ thì bỏ qua", () => {
   const notice = { id: 1, app: "andon", title: "t", body: "", receivedAt: 1, status: "waitconf" };
   assert.equal(stepOf(notice)?.label, "Chờ xác nhận");
   assert.equal(stepOf({ ...notice, done: true }), undefined);
   assert.equal(stepOf({ ...notice, status: "la" }), undefined);
   assert.equal(stepOf({ ...notice, status: undefined }), undefined);
   assert.equal(stepOf({ ...notice, app: "erp" }), undefined);
+  assert.equal(stepOf({ ...notice, app: "gemba", status: "Đang xử lý" })?.label, "Đang xử lý");
 });
 
 test("nội dung cắt theo định dạng, không có định dạng thì giữ nguyên một đoạn", () => {
