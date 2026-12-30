@@ -9,6 +9,7 @@ export const noticeSchema = z.object({
   done: z.boolean().optional(),
   status: z.string().optional(), // trạng thái gốc bên app nguồn
   url: z.string().optional(),
+  image: z.string().optional(), // link ảnh, hub tự tải
   receivedAt: z.number(),
   title: z.string(),
   body: z.string(),

@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Clock, ExternalLink } from "lucide-react";
 import { AppIcon } from "../../../components/AppIcon";
+import { Note } from "../../../components/Note";
 import { dayLabel, timeLabel } from "../../../lib/format";
 import { stepBadgeColors } from "../sourceColors";
 import { bodyBlocks, stepOf, type Notice, type Source } from "../notice";
@@ -17,9 +18,26 @@ const Runs = ({ runs }: { runs: { text: string; st: string[] }[] }) => runs.map(
   </span>
 ));
 
+function NoticeImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <Note danger>
+        Không tải được ảnh. Có thể mạng lỗi, ảnh đã bị xóa hoặc chưa được chia sẻ.{" "}
+        <a href={src} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Mở ảnh ở tab mới</a>
+      </Note>
+    );
+  }
+  return (
+    <a href={src} target="_blank" rel="noopener noreferrer" className="justify-self-start rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <img src={src} alt="Ảnh đính kèm, bấm để mở ở tab mới" className="max-h-96 min-h-24 min-w-24 rounded-xl bg-muted object-contain" onError={() => setFailed(true)} />
+    </a>
+  );
+}
+
 // Dưới lg là thẻ trong dialog; từ lg phủ kín khung đọc, dòng đầu thành thanh công cụ dính trên cùng.
 export function NoticeArticle({ notice, source, now, action }: { notice: Notice; source: Source; now: number; action?: ReactNode }) {
-  const { id, done, title, receivedAt } = notice;
+  const { id, done, title, receivedAt, image } = notice;
   const day = dayLabel(receivedAt, now);
   const time = timeLabel(receivedAt);
   const step = stepOf(notice);
@@ -53,6 +71,7 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
           ) : (
             <p key={index} className="whitespace-pre-wrap"><Runs runs={block.text} /></p>
           ))}
+          {image && <NoticeImage key={image} src={image} />}
         </div>
       </div>
       <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-muted-foreground tabular-nums lg:hidden">
