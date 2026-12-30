@@ -5,6 +5,7 @@ import { Note } from "../../../components/Note";
 import { dayLabel, timeLabel } from "../../../lib/format";
 import { stepBadgeColors } from "../sourceColors";
 import { bodyBlocks, stepOf, type Notice, type Source } from "../notice";
+import { ImageViewer } from "./ImageViewer";
 
 const LONG_VALUE = 50; // ký tự
 
@@ -20,18 +21,15 @@ const Runs = ({ runs }: { runs: { text: string; st: string[] }[] }) => runs.map(
 
 function NoticeImage({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <Note danger>
-        Không tải được ảnh. Có thể mạng lỗi, ảnh đã bị xóa hoặc chưa được chia sẻ.{" "}
-        <a href={src} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Mở ảnh ở tab mới</a>
-      </Note>
-    );
-  }
+  const [open, setOpen] = useState(false);
+  if (failed) return <Note danger>Không tải được ảnh. Có thể mạng lỗi, ảnh đã bị xóa hoặc chưa được chia sẻ.</Note>;
   return (
-    <a href={src} target="_blank" rel="noopener noreferrer" className="justify-self-start rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <img src={src} alt="Ảnh đính kèm, bấm để mở ở tab mới" className="max-h-96 min-h-24 min-w-24 rounded-xl bg-muted object-contain" onError={() => setFailed(true)} />
-    </a>
+    <>
+      <button type="button" className="cursor-zoom-in justify-self-start rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={() => setOpen(true)}>
+        <img src={src} alt="Ảnh đính kèm, bấm để xem to" className="max-h-96 min-h-24 min-w-24 rounded-xl bg-muted object-contain" onError={() => setFailed(true)} />
+      </button>
+      {open && <ImageViewer src={src} onClose={() => setOpen(false)} onError={() => setFailed(true)} />}
+    </>
   );
 }
 
