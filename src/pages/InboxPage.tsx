@@ -6,13 +6,15 @@ import { InboxSummary } from "../features/inbox/components/InboxSummary";
 import { NoticeArticle, SourceLink } from "../features/inbox/components/NoticeArticle";
 import { NoticeList } from "../features/inbox/components/NoticeList";
 import type { Notice, Source } from "../features/inbox/notice";
+import { properName } from "../lib/format";
 
 // Dưới lg là một cột cuộn theo trang. Từ lg là hai cột cao hết màn hình, mỗi cột cuộn riêng.
 export function InboxPage({
-  notices, sources, srcOf, now, offline, subtitle,
+  userName, notices, sources, srcOf, now, offline, subtitle,
   app, setApp, dayLimit, setDayLimit,
   activeFilterRef, wide, selected, onOpen,
 }: {
+  userName?: string;
   notices: Notice[];
   sources: Source[];
   srcOf: (id: string) => Source;
@@ -28,6 +30,7 @@ export function InboxPage({
   selected: Notice | null;
   onOpen: (notice: Notice, button: HTMLButtonElement) => void;
 }) {
+  const name = userName && properName(userName);
   const openCount = useMemo(() => notices.filter(n => !n.done).length, [notices]);
 
   return (
@@ -39,13 +42,14 @@ export function InboxPage({
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </header>
         )}
+        {wide && name && <p className="flex-none border-b border-border px-4 py-3 text-lg leading-6 font-bold tracking-tight">Xin chào {name}</p>}
         {offline && (
           <Note className="lg:m-3">Không kết nối được máy chủ, đang hiển thị dữ liệu đã lưu.</Note>
         )}
         {!wide && (
           // Ghim ngay dưới AppHeader (cao 15); màn thấp như điện thoại xoay ngang thì không ghim, kẻo hết chỗ cho danh sách
           <div className="top-[calc(env(safe-area-inset-top)+--spacing(15))] z-10 -mx-4 -mt-4 flex flex-col gap-4 bg-main-content px-4 pt-4 [@media(min-height:32rem)]:sticky">
-            {(notices.length > 0 || !offline) && <InboxSummary openCount={openCount} />}
+            {(notices.length > 0 || !offline) && <InboxSummary name={name} openCount={openCount} />}
             <FilterStrip notices={notices} sources={sources} app={app} onSelect={setApp} activeRef={activeFilterRef} />
           </div>
         )}

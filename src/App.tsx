@@ -113,6 +113,7 @@ function Hub() {
     if (lost) return <ConnectionLost onRetry={retry} />;
     return (
       <InboxPage
+        userName={me?.name}
         notices={notices}
         sources={sources}
         srcOf={srcOf}

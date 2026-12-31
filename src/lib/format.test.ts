@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ago, dayLabel, norm, timeLabel } from "./format.ts";
+import { ago, dayLabel, norm, properName, timeLabel } from "./format.ts";
 
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
 
 test("norm: gõ không dấu vẫn khớp tên có dấu, kể cả đ", () => {
   assert.equal(norm(" BÙI THỊ ĐÀO "), "bui thi dao");
+});
+
+test("properName: chỉ viết hoa chữ cái đầu mỗi từ", () => {
+  assert.equal(properName(" BÙI THỊ  ĐÀO "), "Bùi Thị Đào");
+  assert.equal(properName("Hoàng Trung Anh"), "Hoàng Trung Anh");
 });
 
 test("ago: dưới 24 giờ đếm giờ, từ 24 giờ đếm theo ngày lịch", () => {

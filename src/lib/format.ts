@@ -1,6 +1,10 @@
 /** Bỏ dấu, viết thường, để so khớp chữ người dùng gõ. */
 export const norm = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
 
+/** Họ tên trong nguồn thường viết hoa hết: "BÙI THỊ HẢO" thành "Bùi Thị Hảo". */
+export const properName = (name: string) =>
+  name.trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+
 export const todayLabel = () => {
   const s = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   return s.charAt(0).toUpperCase() + s.slice(1);
