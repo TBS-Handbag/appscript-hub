@@ -34,7 +34,8 @@ export function bodyRuns({ body, styles = [] }: Body) {
 
 const FACT = /^(?:• )?([^:]{1,30}):[ \t]+(?=\S)/;
 
-/** Nội dung theo khối: các dòng liền nhau dạng "Nhãn: giá trị" thành một bảng, phần còn lại là đoạn văn. */
+/** Nội dung theo khối: các dòng liền nhau dạng "Nhãn: giá trị" thành một bảng, phần còn lại là đoạn văn.
+ * Dòng không nhãn nằm ngay dưới một giá trị là phần tiếp của giá trị đó (người báo xuống dòng trong ô mô tả). */
 export function bodyBlocks({ body, styles = [] }: Body) {
   /** Các đoạn cùng định dạng trong khoảng from..to của body. */
   const cut = (from: number, to: number) => bodyRuns({
@@ -48,6 +49,7 @@ export function bodyBlocks({ body, styles = [] }: Body) {
   let at = 0;
   let textFrom: number | null = null; // đầu đoạn văn đang gom
   let textTo = 0;
+  let open: { item: { label: string; value: Run[] }; from: number } | null = null; // giá trị còn có thể nối thêm dòng
   const endText = () => {
     if (textFrom !== null) blocks.push({ text: cut(textFrom, textTo) });
     textFrom = null;
@@ -58,10 +60,16 @@ export function bodyBlocks({ body, styles = [] }: Body) {
     if (fact) {
       endText();
       const last = blocks.at(-1);
-      const item = { label: fact[1].trim(), value: cut(at + fact[0].length, end) };
+      const from = at + fact[0].length;
+      const item = { label: fact[1].trim(), value: cut(from, end) };
+      open = { item, from };
       if (last && "facts" in last) last.facts.push(item);
       else blocks.push({ facts: [item] });
-    } else if (line.trim()) {
+    } else if (!line.trim()) {
+      open = null;
+    } else if (open) {
+      open.item.value = cut(open.from, end);
+    } else {
       textFrom ??= at;
       textTo = end; // dòng trống chỉ được giữ khi nằm giữa đoạn văn
     }

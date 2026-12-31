@@ -24,8 +24,9 @@ export const NoticeItem = memo(function NoticeItem({ notice: n, source, time, cu
       <span className="grid min-w-0 flex-1 gap-1.25">
         <span className="flex min-w-0 items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 items-baseline gap-1.5">
+            {/* Thiếu chỗ thì thời gian co trước, tên nguồn co sau cùng */}
             <span className="truncate font-semibold" style={sourceColors(source.id)}>{source.name}</span>
-            <span className="flex-none whitespace-nowrap text-muted-foreground tabular-nums">· {time}</span>
+            <span className="shrink-9999 truncate text-muted-foreground tabular-nums">· {time.replace(" trước", "")}</span>
           </span>
           {step && <span className="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap" style={stepBadgeColors(step)}>{step.label}</span>}
         </span>

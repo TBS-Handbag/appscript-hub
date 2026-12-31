@@ -56,12 +56,12 @@ export function NoticeArticle({ notice, source, now, action }: { notice: Notice;
           {bodyBlocks(notice).map((block, index) => "facts" in block ? (
             <dl key={index} className="divide-y divide-input">
               {block.facts.map(({ label, value }, at) => {
-                // Giá trị dài xuống dòng riêng và để chữ thường: đứng cạnh nhãn thì cột chữ hẹp quá, đậm cả đoạn thì khó đọc
+                // Giá trị dài để chữ thường vì đậm cả đoạn thì khó đọc; dưới lg còn xuống dòng riêng vì cột cạnh nhãn hẹp quá
                 const long = value.reduce((sum, { text }) => sum + text.length, 0) > LONG_VALUE;
                 return (
-                  <div key={at} className={`gap-x-4 py-2.5 ${long ? "" : "grid grid-cols-[7rem_minmax(0,1fr)] items-baseline"}`}>
+                  <div key={at} className={`grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-4 py-2.5 ${long ? "lg:grid" : "grid"}`}>
                     <dt className="text-sm text-muted-foreground">{label}</dt>
-                    <dd className={long ? "" : "font-semibold"}><Runs runs={value.map(({ text, st }) => ({ text, st: st.filter(code => code !== "b") }))} /></dd>
+                    <dd className={`whitespace-pre-wrap ${long ? "" : "font-semibold"}`}><Runs runs={value.map(({ text, st }) => ({ text, st: st.filter(code => code !== "b") }))} /></dd>
                   </div>
                 );
               })}

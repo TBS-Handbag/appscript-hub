@@ -27,6 +27,10 @@ test("dòng Nhãn: giá trị gom thành bảng, giữ định dạng của giá
     { text: [{ text: "Máy hỏng lúc 10:00\n\nGọi gấp", st: [] }] },
     { facts: [{ label: "Tổ", value: [{ text: "Tổ 1", st: [] }] }] },
   ]);
+  assert.deepEqual(bodyBlocks({ body: "Mô tả: Mã PCB\nChưa đồng bộ\nTổ: Tổ 1\n\nGọi gấp" }), [
+    { facts: [{ label: "Mô tả", value: [{ text: "Mã PCB\nChưa đồng bộ", st: [] }] }, { label: "Tổ", value: [{ text: "Tổ 1", st: [] }] }] },
+    { text: [{ text: "Gọi gấp", st: [] }] },
+  ]);
   assert.deepEqual(bodyBlocks({ body: "" }), []);
   assert.equal(bodyPreview(body), "Miền Đông 1 · Số lỗi 5 · Máy hỏng lúc 10:00 · Gọi gấp · Tổ 1");
 });
